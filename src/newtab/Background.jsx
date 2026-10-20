@@ -1,55 +1,42 @@
-import ColorThief from 'colorthief'
-import { createRef, memo, useEffect } from 'react'
-import { rgbToHex } from './utils'
+import { memo, useEffect, useMemo } from 'react'
 
-const colorThief = new ColorThief()
+const Background = ({ media, blur = 0, width, height, ...props }) => {
+  const blob = media.blob
+  const objectUrl = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob])
 
-const Background = ({ media, blur = 0, width, height, onColorThief = null, ...props }) => {
-  const imgRef = createRef()
-  let style = {
+  useEffect(() => () => objectUrl && URL.revokeObjectURL(objectUrl), [objectUrl])
+
+  if (!objectUrl) return null
+
+  const style = {
     filter: `blur(${(blur * 20) / 100}px)`, // max 20px
     width,
     height,
   }
 
-  // reset color thief on video change
-  useEffect(() => {
-    if (media.blob && media.blob.type.startsWith('video')) {
-      onColorThief?.(null)
-    }
-  }, [media])
-
-  if (media.blob) {
-    const objectUrl = URL.createObjectURL(media.blob)
-
-    if (media.blob.type.startsWith('image')) {
-      return (
-        <img
-          ref={imgRef}
-          onLoad={() => {
-            const img = imgRef.current
-            const result = colorThief.getColor(img, 25)
-            onColorThief?.(rgbToHex(result))
-          }}
-          className="pointer-events-none object-cover w-full h-full blur-[10px]"
-          src={objectUrl}
-          style={style}
-        />
-      )
-    } else if (media.blob.type.startsWith('video')) {
-      return (
-        <video
-          style={style}
-          className="object-cover w-full h-full"
-          src={objectUrl}
-          autoPlay={props.autoPlay ?? true}
-          controls={props.controls ?? false}
-          loop
-          muted
-        />
-      )
-    }
+  if (blob.type.startsWith('image')) {
+    return (
+      <img
+        className="object-cover w-full h-full pointer-events-none"
+        src={objectUrl}
+        style={style}
+      />
+    )
   }
+  if (blob.type.startsWith('video')) {
+    return (
+      <video
+        style={style}
+        className="object-cover w-full h-full"
+        src={objectUrl}
+        autoPlay={props.autoPlay ?? true}
+        controls={props.controls ?? false}
+        loop
+        muted
+      />
+    )
+  }
+  return null
 }
 
 export default memo(Background)

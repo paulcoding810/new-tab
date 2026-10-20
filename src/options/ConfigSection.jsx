@@ -17,16 +17,29 @@ const Toggle = ({ label, checked, onChange }) => (
   </label>
 )
 
-const ConfigSection = ({ config, onChange }) => {
-  const { showsTime, showsWeather, showsWallpaper, weatherUnit, blur } = config
-  const [weatherApiKey, setWeatherApiKey] = useState(config.weatherApiKey)
-  const [showApiKey, setShowApiKey] = useState(false)
+const useDebouncedSetting = (config, key, onChange, delay) => {
+  const value = config[key]
+  const [draft, setDraft] = useState(value)
 
   useEffect(() => {
-    if (weatherApiKey === config.weatherApiKey) return
-    const timeout = setTimeout(() => onChange('weatherApiKey', weatherApiKey), 500)
+    if (draft === value) return
+    const timeout = setTimeout(() => onChange(key, draft), delay)
     return () => clearTimeout(timeout)
-  }, [weatherApiKey, config.weatherApiKey, onChange])
+  }, [draft, value, key, onChange, delay])
+
+  return [draft, setDraft]
+}
+
+const ConfigSection = ({ config, onChange }) => {
+  const { showsTime, showsWeather, showsWallpaper, weatherUnit } = config
+  const [weatherApiKey, setWeatherApiKey] = useDebouncedSetting(
+    config,
+    'weatherApiKey',
+    onChange,
+    500,
+  )
+  const [blur, setBlur] = useDebouncedSetting(config, 'blur', onChange, 150)
+  const [showApiKey, setShowApiKey] = useState(false)
 
   return (
     <div className="flex flex-col gap-6">
@@ -119,8 +132,7 @@ const ConfigSection = ({ config, onChange }) => {
             max="100"
             value={blur}
             onChange={(e) => {
-              const newValue = parseInt(e.target.value)
-              onChange('blur', newValue)
+              setBlur(parseInt(e.target.value))
             }}
             className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-500"
           />
