@@ -51,4 +51,12 @@ export default class Storage {
       })
     })
   }
+
+  subscribe(listener) {
+    const handler = (changes, area) => {
+      if (area === 'local' && this.namespace in changes) listener(changes[this.namespace].newValue)
+    }
+    chrome.storage.onChanged.addListener(handler)
+    return () => chrome.storage.onChanged.removeListener(handler)
+  }
 }

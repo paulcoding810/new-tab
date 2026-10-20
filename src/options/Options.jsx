@@ -1,29 +1,19 @@
-import { useEffect, useState } from 'react'
-import MESSAGE from '../constants'
-import { settingsStorage } from '../helper'
+import useSettings from '../helper/useSettings'
 import '../index.css'
 import ConfigSection from './ConfigSection'
 import MediaSection from './MediaSection'
 
 export const Options = () => {
-  const sendUpdateMessage = () => {
-    chrome.runtime.sendMessage({ type: MESSAGE.SETTINGS_UPDATED })
-  }
-
-  const [config, setConfig] = useState(null)
-
-  useEffect(() => {
-    settingsStorage.get().then(setConfig)
-  }, [])
+  const [config, setConfig] = useSettings()
 
   if (!config) return null
 
   return (
     <main className="flex flex-col flex-1 w-screen h-screen px-4 py-6 md:px-[10%] bg-gray-50">
       <div className="max-w-4xl mx-auto w-full space-y-8">
-        <ConfigSection config={config} onConfigChanged={sendUpdateMessage} />
+        <ConfigSection config={config} onChange={setConfig} />
         <hr className="border-gray-200" />
-        <MediaSection onMediaApplied={sendUpdateMessage} />
+        <MediaSection />
       </div>
     </main>
   )

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { settingsStorage } from '../helper'
 import Input from '../components/Input'
 
 const Toggle = ({ label, checked, onChange }) => (
@@ -18,27 +17,16 @@ const Toggle = ({ label, checked, onChange }) => (
   </label>
 )
 
-const ConfigSection = ({ config, onConfigChanged }) => {
-  const [showsTime, setShowsTime] = useState(config.showsTime)
-  const [showsWeather, setShowsWeather] = useState(config.showsWeather)
-  const [showsWallpaper, setShowsWallpaper] = useState(config.showsWallpaper)
-  const [weatherUnit, setWeatherUnit] = useState(config.weatherUnit)
+const ConfigSection = ({ config, onChange }) => {
+  const { showsTime, showsWeather, showsWallpaper, weatherUnit, blur } = config
   const [weatherApiKey, setWeatherApiKey] = useState(config.weatherApiKey)
-  const [blur, setBlur] = useState(config.blur)
   const [showApiKey, setShowApiKey] = useState(false)
 
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      if (weatherApiKey !== null) settingsStorage.set('weatherApiKey', weatherApiKey)
-    }, 500)
+    if (weatherApiKey === config.weatherApiKey) return
+    const timeout = setTimeout(() => onChange('weatherApiKey', weatherApiKey), 500)
     return () => clearTimeout(timeout)
-  }, [weatherApiKey])
-
-  const handleToggle = (key, value, setter) => {
-    setter(value)
-    settingsStorage.set(key, value)
-    onConfigChanged()
-  }
+  }, [weatherApiKey, config.weatherApiKey, onChange])
 
   return (
     <div className="flex flex-col gap-6">
@@ -52,17 +40,17 @@ const ConfigSection = ({ config, onConfigChanged }) => {
           <Toggle
             label="Wallpaper"
             checked={showsWallpaper}
-            onChange={(checked) => handleToggle('showsWallpaper', checked, setShowsWallpaper)}
+            onChange={(checked) => onChange('showsWallpaper', checked)}
           />
           <Toggle
             label="Clock"
             checked={showsTime}
-            onChange={(checked) => handleToggle('showsTime', checked, setShowsTime)}
+            onChange={(checked) => onChange('showsTime', checked)}
           />
           <Toggle
             label="Weather"
             checked={showsWeather}
-            onChange={(checked) => handleToggle('showsWeather', checked, setShowsWeather)}
+            onChange={(checked) => onChange('showsWeather', checked)}
           />
         </div>
       </div>
@@ -99,7 +87,7 @@ const ConfigSection = ({ config, onConfigChanged }) => {
                   <button
                     key={u}
                     onClick={() => {
-                      handleToggle('weatherUnit', u, setWeatherUnit)
+                      onChange('weatherUnit', u)
                     }}
                     className={`px-4 py-2 rounded border transition-colors ${
                       weatherUnit === u
@@ -132,7 +120,7 @@ const ConfigSection = ({ config, onConfigChanged }) => {
             value={blur}
             onChange={(e) => {
               const newValue = parseInt(e.target.value)
-              handleToggle('blur', newValue, setBlur)
+              onChange('blur', newValue)
             }}
             className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-500"
           />

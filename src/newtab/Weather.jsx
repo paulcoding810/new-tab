@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react'
 import { showToast } from '../components/Toast'
 import { settingsStorage } from '../helper'
 
-function Weather() {
+function Weather({ apiKey, unit }) {
   const [weather, setWeather] = useState(null)
   const [coords, setCoords] = useState(null)
-  const [unit, setUnit] = useState('C')
 
   useEffect(() => {
     async function getCoords() {
@@ -34,11 +33,7 @@ function Weather() {
 
   useEffect(() => {
     async function getWeather() {
-      const appid = await settingsStorage.get('weatherApiKey')
-      const unit = await settingsStorage.get('weatherUnit') ?? 'C'
-      setUnit(unit)
-
-      if (!appid) {
+      if (!apiKey) {
         return console.warn('Please provide weather API key in settings')
       }
       if (coords) {
@@ -46,7 +41,7 @@ function Weather() {
           `https://api.openweathermap.org/data/2.5/weather?${new URLSearchParams({
             lat: coords.latitude,
             lon: coords.longitude,
-            appid,
+            appid: apiKey,
             units: unit === 'C' ? 'metric' : 'imperial',
           })}`,
         )
@@ -65,7 +60,7 @@ function Weather() {
     }
 
     getWeather()
-  }, [coords])
+  }, [coords, apiKey, unit])
 
   if (!weather) {
     return null

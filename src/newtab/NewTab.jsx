@@ -1,51 +1,25 @@
-import { useEffect, useState, useCallback } from 'react'
-import MESSAGE from '../constants'
-import { db, settingsStorage } from '../helper'
+import { useEffect, useState } from 'react'
+import { db } from '../helper'
+import useSettings from '../helper/useSettings'
 import '../index.css'
 import Background from './Background'
 import Time from './Time'
 import Weather from './Weather'
 
 export const NewTab = () => {
+  const [config] = useSettings()
   const [media, setMedia] = useState(null)
-  const [config, setConfig] = useState({})
   const [dominantColor, setDominantColor] = useState(null)
-
-  const loadData = useCallback(async () => {
-    try {
-      const [mediaId, configData] = await Promise.all([
-        settingsStorage.get('mediaId'),
-        settingsStorage.get(),
-      ])
-      setConfig(configData)
-
-      if (mediaId) {
-        const mediaData = await db.get(mediaId)
-        setMedia(mediaData)
-      }
-    } catch (err) {
-      console.error('[NewTab]: Failed to load data', err)
-    }
-  }, [])
+  const mediaId = config?.mediaId
 
   useEffect(() => {
-    loadData()
-  }, [loadData])
+    if (!mediaId) return setMedia(null)
+    db.get(mediaId)
+      .then(setMedia)
+      .catch((err) => console.error('[NewTab]: Failed to load media', err))
+  }, [mediaId])
 
-  useEffect(() => {
-    let timeout
-    const listener = (request) => {
-      if (request.type === MESSAGE.SETTINGS_UPDATED) {
-        if (timeout) clearTimeout(timeout)
-        timeout = setTimeout(loadData, 200)
-      }
-    }
-    chrome.runtime.onMessage.addListener(listener)
-    return () => {
-      chrome.runtime.onMessage.removeListener(listener)
-      if (timeout) clearTimeout(timeout)
-    }
-  }, [loadData])
+  if (!config) return null
 
   const textColor = dominantColor ?? 'white'
 
@@ -62,7 +36,7 @@ export const NewTab = () => {
           className="absolute font-bold transition-colors top-5 right-5"
           style={{ color: textColor }}
         >
-          <Weather />
+          <Weather apiKey={config.weatherApiKey} unit={config.weatherUnit ?? 'C'} />
         </div>
       )}
 
