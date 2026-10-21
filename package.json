@@ -1,7 +1,7 @@
 {
   "name": "new-tab",
   "displayName": "New Tab",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "author": "paulcoding",
   "description": "Personalize your browser’s new tab page with high-quality images or videos from external sources.",
   "type": "module",
@@ -27,7 +27,6 @@
     "zip:firefox": "export BROWSER=firefox && pnpm build && node src/zip.js"
   },
   "dependencies": {
-    "colorthief": "^2.6.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },

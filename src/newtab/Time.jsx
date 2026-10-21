@@ -9,7 +9,7 @@ const getTime = () => {
 
 const msUntilNextMinute = () => 60_000 - (Date.now() % 60_000)
 
-const Time = () => {
+const Time = ({ className = '' }) => {
   const [time, setTime] = useState(getTime)
 
   useEffect(() => {
@@ -30,7 +30,9 @@ const Time = () => {
   }, [])
 
   return (
-    <div className="flex items-center self-center justify-center p-3 rounded-lg shadow-md bg-white/50">
+    <div
+      className={`flex items-center self-center justify-center p-3 rounded-lg shadow-md transition-colors ${className}`}
+    >
       <h1 className="text-center">{time}</h1>
     </div>
   )

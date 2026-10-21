@@ -1,10 +1,13 @@
-import ColorThief from 'colorthief'
-
-const colorThief = new ColorThief()
 const THUMB_WIDTH = 480
-const COLOR_SAMPLE_WIDTH = 100
+const SAMPLE_WIDTH = 32
 
-const rgbToHex = (rgb) => '#' + rgb.map((x) => x.toString(16).padStart(2, '0')).join('')
+const averageLuminance = ({ data }) => {
+  let sum = 0
+  for (let i = 0; i < data.length; i += 4) {
+    sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]
+  }
+  return sum / (data.length / 4) / 255
+}
 
 const drawScaled = (bitmap, width) => {
   const height = Math.max(1, Math.round((bitmap.height * width) / bitmap.width))
@@ -13,9 +16,9 @@ const drawScaled = (bitmap, width) => {
   return canvas
 }
 
-// Returns { color, thumb } for images; nulls for anything else
+// Returns { luminance (0-1), thumb } for images; nulls for anything else
 export async function analyzeMedia(blob) {
-  if (!blob?.type.startsWith('image')) return { color: null, thumb: null }
+  if (!blob?.type.startsWith('image')) return { luminance: null, thumb: null }
 
   const bitmap = await createImageBitmap(blob, {
     resizeWidth: THUMB_WIDTH,
@@ -26,10 +29,9 @@ export async function analyzeMedia(blob) {
       type: 'image/webp',
       quality: 0.8,
     })
-    const sample = drawScaled(bitmap, COLOR_SAMPLE_WIDTH)
+    const sample = drawScaled(bitmap, SAMPLE_WIDTH)
     const pixels = sample.getContext('2d').getImageData(0, 0, sample.width, sample.height)
-    const rgb = colorThief.getColor(pixels)
-    return { color: rgb ? rgbToHex(rgb) : null, thumb }
+    return { luminance: averageLuminance(pixels), thumb }
   } finally {
     bitmap.close()
   }

@@ -19,7 +19,7 @@ export const NewTab = () => {
       const data = await db.get(mediaId)
       if (cancelled || !data) return
       setMedia(data)
-      if (data.color !== undefined) return
+      if (data.luminance !== undefined) return
       const updated = { ...data, ...(await analyzeMedia(data.blob)) }
       await db.update(updated)
       if (!cancelled) setMedia(updated)
@@ -32,7 +32,8 @@ export const NewTab = () => {
 
   if (!config) return null
 
-  const textColor = media?.color ?? 'white'
+  const isLight = (media?.luminance ?? 0) > 0.6
+  const cardClass = isLight ? 'bg-white/50 text-gray-900' : 'bg-black/30 text-white'
 
   return (
     <div className="fixed inset-0 flex flex-col w-screen h-screen">
@@ -43,20 +44,18 @@ export const NewTab = () => {
       )}
 
       {config.showsWeather && (
-        <div
-          className="absolute font-bold transition-colors top-5 right-5"
-          style={{ color: textColor }}
-        >
-          <Weather apiKey={config.weatherApiKey} unit={config.weatherUnit ?? 'C'} />
+        <div className="absolute font-bold top-5 right-5">
+          <Weather
+            className={cardClass}
+            apiKey={config.weatherApiKey}
+            unit={config.weatherUnit ?? 'C'}
+          />
         </div>
       )}
 
       {config.showsTime && (
-        <div
-          className="absolute font-bold tracking-tight transition-colors bottom-8 right-8 text-7xl"
-          style={{ color: textColor }}
-        >
-          <Time />
+        <div className="absolute font-bold tracking-tight bottom-8 right-8 text-7xl">
+          <Time className={cardClass} />
         </div>
       )}
     </div>
