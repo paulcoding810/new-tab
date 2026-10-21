@@ -1,0 +1,81 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import ConfigSection from './ConfigSection'
+
+const config = {
+  showsTime: true,
+  showsWeather: true,
+  showsWallpaper: true,
+  weatherUnit: 'C',
+  weatherApiKey: '',
+  blur: 0,
+}
+
+describe('ConfigSection', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  it('saves toggles immediately', () => {
+    const onChange = vi.fn()
+    render(<ConfigSection config={config} onChange={onChange} />)
+
+    fireEvent.click(screen.getByLabelText('Clock'))
+
+    expect(onChange).toHaveBeenCalledWith('showsTime', false)
+  })
+
+  it('saves the temperature unit immediately', () => {
+    const onChange = vi.fn()
+    render(<ConfigSection config={config} onChange={onChange} />)
+
+    fireEvent.click(screen.getByText('°F'))
+
+    expect(onChange).toHaveBeenCalledWith('weatherUnit', 'F')
+  })
+
+  it('updates the blur label at once but saves only after the slider settles', () => {
+    const onChange = vi.fn()
+    render(<ConfigSection config={config} onChange={onChange} />)
+    const slider = screen.getByRole('slider')
+
+    fireEvent.change(slider, { target: { value: '10' } })
+    fireEvent.change(slider, { target: { value: '40' } })
+    act(() => vi.advanceTimersByTime(100))
+    fireEvent.change(slider, { target: { value: '70' } })
+
+    expect(screen.getByText('70%')).toBeTruthy()
+    expect(onChange).not.toHaveBeenCalled()
+
+    act(() => vi.advanceTimersByTime(150))
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(onChange).toHaveBeenCalledWith('blur', 70)
+  })
+
+  it('debounces the API key by 500ms', () => {
+    const onChange = vi.fn()
+    render(<ConfigSection config={config} onChange={onChange} />)
+    const input = screen.getByPlaceholderText('Enter your OpenWeatherMap API key')
+
+    fireEvent.change(input, { target: { value: 'abc' } })
+    act(() => vi.advanceTimersByTime(499))
+    expect(onChange).not.toHaveBeenCalled()
+
+    act(() => vi.advanceTimersByTime(1))
+    expect(onChange).toHaveBeenCalledWith('weatherApiKey', 'abc')
+  })
+
+  it('does not save when the value matches the stored one', () => {
+    const onChange = vi.fn()
+    render(<ConfigSection config={{ ...config, blur: 30 }} onChange={onChange} />)
+
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '30' } })
+    act(() => vi.advanceTimersByTime(1000))
+
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('hides weather settings when weather is off', () => {
+    render(<ConfigSection config={{ ...config, showsWeather: false }} onChange={vi.fn()} />)
+    expect(screen.queryByText('Temperature Unit')).toBeNull()
+  })
+})

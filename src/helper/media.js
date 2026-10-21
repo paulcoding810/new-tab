@@ -4,7 +4,7 @@ const SAMPLE_WIDTH = 64
 const toHex = (rgb) => '#' + rgb.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')
 
 // Most common 4-bit-per-channel bucket, averaged to its exact color
-const dominantColor = ({ data }) => {
+export const dominantColor = ({ data }) => {
   const buckets = new Map()
   let best = null
   for (let i = 0; i < data.length; i += 4) {
