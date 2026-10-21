@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { showToast } from '../components/Toast'
 import { settingsStorage } from '../helper'
+import Storage from '../helper/Storage'
+
+const CACHE_TTL = 15 * 60 * 1000
+const weatherCache = new Storage('weather')
 
 function Weather({ apiKey, unit }) {
   const [weather, setWeather] = useState(null)
@@ -32,34 +36,40 @@ function Weather({ apiKey, unit }) {
   }, [])
 
   useEffect(() => {
+    if (!apiKey) return console.warn('Please provide weather API key in settings')
+    if (!coords) return
+
+    let cancelled = false
+    const params = new URLSearchParams({
+      lat: coords.latitude,
+      lon: coords.longitude,
+      appid: apiKey,
+      units: unit === 'C' ? 'metric' : 'imperial',
+    }).toString()
+
     async function getWeather() {
-      if (!apiKey) {
-        return console.warn('Please provide weather API key in settings')
+      const cached = await weatherCache.get()
+      if (cached?.params === params && Date.now() - cached.fetchedAt < CACHE_TTL) {
+        return cached.data
       }
-      if (coords) {
-        fetch(
-          `https://api.openweathermap.org/data/2.5/weather?${new URLSearchParams({
-            lat: coords.latitude,
-            lon: coords.longitude,
-            appid: apiKey,
-            units: unit === 'C' ? 'metric' : 'imperial',
-          })}`,
-        )
-          .then(async (res) => {
-            const json = await res.json()
-            if (res.ok) {
-              setWeather(json)
-            } else
-              throw new Error(json.message ?? 'Unknown error occurred while fetching weather data.')
-          })
-          .catch((error) => {
-            console.error(error)
-            showToast(error.message)
-          })
+      const res = await fetch(`https://api.openweathermap.org/data/2.5/weather?${params}`)
+      const json = await res.json()
+      if (!res.ok) {
+        throw new Error(json.message ?? 'Unknown error occurred while fetching weather data.')
       }
+      weatherCache.setValue({ params, data: json, fetchedAt: Date.now() })
+      return json
     }
 
     getWeather()
+      .then((data) => !cancelled && setWeather(data))
+      .catch((error) => {
+        console.error(error)
+        showToast(error.message)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [coords, apiKey, unit])
 
   if (!weather) {
