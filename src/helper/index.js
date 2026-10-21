@@ -1,5 +1,5 @@
 import { fetchMedia } from '../xhr'
-import { getDominantColor } from './color'
+import { analyzeMedia } from './media'
 import IndexedDBWrapper from './IDB'
 import Storage from './Storage'
 
@@ -16,8 +16,8 @@ async function fetchUrlAndSaveMediaBlob(mediaUrl, onProgress) {
 async function saveMediaBlob(url, blob) {
   await validateBlob(blob)
 
-  const color = await getDominantColor(blob).catch(() => null)
-  const id = await db.add({ blob, url, color })
+  const meta = await analyzeMedia(blob).catch(() => ({}))
+  const id = await db.add({ blob, url, ...meta })
 
   const media = await db.get(id)
   return media

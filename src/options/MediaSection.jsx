@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useState } from 'react'
 import colors from 'tailwindcss/colors'
 import Check from '../assets/check.svg?react'
 import deleteIcon from '../assets/delete.svg'
@@ -19,8 +19,59 @@ import {
   saveMediaBlob,
   settingsStorage,
 } from '../helper'
+import { analyzeMedia } from '../helper/media'
 import Background from '../newtab/Background'
 import { downloadBlob } from './utils'
+
+const MediaCard = memo(function MediaCard({ item, isApplied, onApply, onDelete }) {
+  return (
+    <div
+      className={`flex flex-col overflow-hidden border rounded-lg shadow-sm transition-all ${
+        isApplied ? 'ring-2 ring-blue-500 bg-blue-50' : 'bg-white hover:shadow-md'
+      }`}
+    >
+      <div className="flex flex-1 bg-gray-100 aspect-video">
+        <Background
+          blob={item.thumb ?? item.blob}
+          width="100%"
+          height="100%"
+          autoPlay={false}
+          controls={true}
+          loading="lazy"
+          preload="metadata"
+        />
+      </div>
+
+      <div className="flex gap-2 p-3">
+        <button
+          className={`flex-1 flex items-center justify-center gap-1 px-3 py-2 text-sm font-medium border rounded transition-colors ${
+            isApplied
+              ? 'bg-green-500 text-white border-green-500'
+              : 'text-green-600 border-green-500 hover:bg-green-50'
+          }`}
+          onClick={() => onApply(item)}
+        >
+          <Check fill={isApplied ? 'white' : colors.green[500]} />
+          {isApplied ? 'Applied' : 'Apply'}
+        </button>
+        <button
+          className="p-2 text-blue-600 transition-colors border border-blue-500 rounded hover:bg-blue-50"
+          onClick={() => downloadBlob(item.blob, Date.now())}
+          title="Download"
+        >
+          <img className="w-4 h-4" src={downloadIcon} alt="Download" />
+        </button>
+        <button
+          className="p-2 text-red-600 transition-colors border border-red-500 rounded hover:bg-red-50"
+          onClick={() => onDelete(item)}
+          title="Delete"
+        >
+          <img className="w-4 h-4" src={deleteIcon} alt="Delete" />
+        </button>
+      </div>
+    </div>
+  )
+})
 
 const MediaSection = () => {
   const [media, setMedia] = useState(null)
@@ -32,11 +83,11 @@ const MediaSection = () => {
   const [granted, setGranted] = useState(false)
   const [expanded, setExpanded] = useState(true)
 
-  const logAndSetError = (err) => {
+  const logAndSetError = useCallback((err) => {
     const error = typeof err == 'string' ? new Error(err) : err
     setError(error)
     console.error('[NewTab]:', error)
-  }
+  }, [])
 
   const fetchMedia = async () => {
     if (!url) {
@@ -66,34 +117,58 @@ const MediaSection = () => {
     }
   }
 
-  const fetchMedias = () => {
+  const backfillThumbs = useCallback(async (items) => {
+    for (const item of items) {
+      if (item.thumb !== undefined || !item.blob?.type.startsWith('image')) continue
+      try {
+        const updated = { ...item, ...(await analyzeMedia(item.blob)) }
+        await db.update(updated)
+        setMedias((prev) => prev.map((m) => (m.id === updated.id ? updated : m)))
+      } catch (err) {
+        console.error('[NewTab]: Failed to create thumbnail', err)
+      }
+    }
+  }, [])
+
+  const fetchMedias = useCallback(() => {
     setIsLoading(true)
     db.getAll()
-      .then(setMedias)
-      .catch(logAndSetError)
-      .finally(() => setIsLoading(false))
-  }
-
-  const deleteMedia = async (item) => {
-    const id = item.id
-    const currentId = await settingsStorage.get('mediaId')
-    if (id === currentId) {
-      await settingsStorage.set('mediaId', null)
-    }
-    db.delete(id)
-      .then(() => fetchMedias())
-      .catch(logAndSetError)
-  }
-
-  const applyMedia = (newMedia) => {
-    settingsStorage
-      .set('mediaId', newMedia.id)
-      .then(() => {
-        setMedia(newMedia)
-        showToast('Changes applied successfully')
+      .then((items) => {
+        setMedias(items)
+        backfillThumbs(items)
       })
       .catch(logAndSetError)
-  }
+      .finally(() => setIsLoading(false))
+  }, [backfillThumbs, logAndSetError])
+
+  const deleteMedia = useCallback(
+    async (item) => {
+      const id = item.id
+      const currentId = await settingsStorage.get('mediaId')
+      if (id === currentId) {
+        await settingsStorage.set('mediaId', null)
+      }
+      db.delete(id)
+        .then(() => fetchMedias())
+        .catch(logAndSetError)
+    },
+    [fetchMedias, logAndSetError],
+  )
+
+  const applyMedia = useCallback(
+    (newMedia) => {
+      settingsStorage
+        .set('mediaId', newMedia.id)
+        .then(() => {
+          setMedia(newMedia)
+          showToast('Changes applied successfully')
+        })
+        .catch(logAndSetError)
+    },
+    [logAndSetError],
+  )
+
+  const reversedMedias = useMemo(() => medias.toReversed(), [medias])
 
   const requestPermission = () => {
     chrome.permissions.request({ origins: ['https://*/*'] }, (granted) => {
@@ -234,57 +309,15 @@ const MediaSection = () => {
           <p className="py-8 text-center text-gray-500">No media added yet</p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {medias.toReversed().map((item) => {
-              const isApplied = item.id === media?.id
-
-              return (
-                <div
-                  key={item.id}
-                  className={`flex flex-col overflow-hidden border rounded-lg shadow-sm transition-all ${
-                    isApplied ? 'ring-2 ring-blue-500 bg-blue-50' : 'bg-white hover:shadow-md'
-                  }`}
-                >
-                  <div className="flex flex-1 bg-gray-100 aspect-video">
-                    <Background
-                      media={item}
-                      width="100%"
-                      height="100%"
-                      autoPlay={false}
-                      controls={true}
-                      className="object-contain"
-                    />
-                  </div>
-
-                  <div className="flex gap-2 p-3">
-                    <button
-                      className={`flex-1 flex items-center justify-center gap-1 px-3 py-2 text-sm font-medium border rounded transition-colors ${
-                        isApplied
-                          ? 'bg-green-500 text-white border-green-500'
-                          : 'text-green-600 border-green-500 hover:bg-green-50'
-                      }`}
-                      onClick={() => applyMedia(item)}
-                    >
-                      <Check fill={isApplied ? 'white' : colors.green[500]} />
-                      {isApplied ? 'Applied' : 'Apply'}
-                    </button>
-                    <button
-                      className="p-2 text-blue-600 transition-colors border border-blue-500 rounded hover:bg-blue-50"
-                      onClick={() => downloadBlob(item.blob, Date.now())}
-                      title="Download"
-                    >
-                      <img className="w-4 h-4" src={downloadIcon} alt="Download" />
-                    </button>
-                    <button
-                      className="p-2 text-red-600 transition-colors border border-red-500 rounded hover:bg-red-50"
-                      onClick={() => deleteMedia(item)}
-                      title="Delete"
-                    >
-                      <img className="w-4 h-4" src={deleteIcon} alt="Delete" />
-                    </button>
-                  </div>
-                </div>
-              )
-            })}
+            {reversedMedias.map((item) => (
+              <MediaCard
+                key={item.id}
+                item={item}
+                isApplied={item.id === media?.id}
+                onApply={applyMedia}
+                onDelete={deleteMedia}
+              />
+            ))}
           </div>
         )}
       </div>

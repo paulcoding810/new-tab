@@ -17,8 +17,7 @@ const getStyle = (blur, width, height) => {
   }
 }
 
-const Background = ({ media, blur = 0, width, height, ...props }) => {
-  const blob = media.blob
+const Background = ({ blob, blur = 0, width, height, ...props }) => {
   const objectUrl = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob])
 
   useEffect(() => () => objectUrl && URL.revokeObjectURL(objectUrl), [objectUrl])
@@ -33,6 +32,8 @@ const Background = ({ media, blur = 0, width, height, ...props }) => {
         className="object-cover w-full h-full pointer-events-none"
         src={objectUrl}
         style={style}
+        loading={props.loading}
+        decoding="async"
       />
     )
   }
@@ -44,6 +45,7 @@ const Background = ({ media, blur = 0, width, height, ...props }) => {
         src={objectUrl}
         autoPlay={props.autoPlay ?? true}
         controls={props.controls ?? false}
+        preload={props.preload}
         loop
         muted
       />

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { db } from '../helper'
-import { getDominantColor } from '../helper/color'
+import { analyzeMedia } from '../helper/media'
 import useSettings from '../helper/useSettings'
 import '../index.css'
 import Background from './Background'
@@ -20,8 +20,7 @@ export const NewTab = () => {
       if (cancelled || !data) return
       setMedia(data)
       if (data.color !== undefined) return
-      const color = await getDominantColor(data.blob)
-      const updated = { ...data, color }
+      const updated = { ...data, ...(await analyzeMedia(data.blob)) }
       await db.update(updated)
       if (!cancelled) setMedia(updated)
     }
@@ -39,7 +38,7 @@ export const NewTab = () => {
     <div className="fixed inset-0 flex flex-col w-screen h-screen">
       {config.showsWallpaper && (
         <div className="absolute inset-0 pointer-events-none select-none -z-10">
-          {media && <Background media={media} blur={config.blur} />}
+          {media && <Background blob={media.blob} blur={config.blur} />}
         </div>
       )}
 
