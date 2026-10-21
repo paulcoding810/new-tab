@@ -5,10 +5,11 @@ export default class IndexedDBWrapper {
     this.version = version
     this.indexes = indexes // Array of { name: "indexName", keyPath: "fieldName", options: {} }
     this.db = null
+    this.opening = null
   }
 
   async open() {
-    return new Promise((resolve, reject) => {
+    this.opening ??= new Promise((resolve, reject) => {
       const request = indexedDB.open(this.dbName, this.version)
 
       request.onupgradeneeded = (event) => {
@@ -35,9 +36,11 @@ export default class IndexedDBWrapper {
       }
 
       request.onerror = (event) => {
+        this.opening = null
         reject(event.target.error)
       }
     })
+    return this.opening
   }
 
   async getTransaction(mode) {

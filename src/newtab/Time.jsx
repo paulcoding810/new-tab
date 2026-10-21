@@ -7,18 +7,27 @@ const getTime = () => {
   return `${hour}:${minute}`
 }
 
-const Time = () => {
-  useEffect(() => {
-    let intervalId = setInterval(() => {
-      setTime(getTime())
-    }, 1000)
+const msUntilNextMinute = () => 60_000 - (Date.now() % 60_000)
 
+const Time = () => {
+  const [time, setTime] = useState(getTime)
+
+  useEffect(() => {
+    let timeoutId
+    const tick = () => {
+      setTime(getTime())
+      clearTimeout(timeoutId)
+      timeoutId = setTimeout(tick, msUntilNextMinute())
+    }
+    const onVisibilityChange = () => document.visibilityState === 'visible' && tick()
+
+    timeoutId = setTimeout(tick, msUntilNextMinute())
+    document.addEventListener('visibilitychange', onVisibilityChange)
     return () => {
-      clearInterval(intervalId)
+      clearTimeout(timeoutId)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
     }
   }, [])
-
-  const [time, setTime] = useState(getTime())
 
   return (
     <div className="flex items-center self-center justify-center p-3 rounded-lg shadow-md bg-white/50">
