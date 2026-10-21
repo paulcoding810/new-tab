@@ -1,5 +1,22 @@
 import { memo, useEffect, useMemo } from 'react'
 
+const MAX_BLUR_PX = 20
+const MAX_DOWNSCALE = 4
+
+// Blur a downscaled copy and scale it back up; blur cost grows with pixel area
+const getStyle = (blur, width, height) => {
+  const blurPx = (blur * MAX_BLUR_PX) / 100
+  const scale = Math.min(MAX_DOWNSCALE, Math.max(1, Math.floor(blurPx / 4)))
+  if (scale === 1) return { filter: blurPx ? `blur(${blurPx}px)` : undefined, width, height }
+  return {
+    filter: `blur(${blurPx / scale}px)`,
+    width: `${100 / scale}%`,
+    height: `${100 / scale}%`,
+    transform: `scale(${scale})`,
+    transformOrigin: '0 0',
+  }
+}
+
 const Background = ({ media, blur = 0, width, height, ...props }) => {
   const blob = media.blob
   const objectUrl = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob])
@@ -8,11 +25,7 @@ const Background = ({ media, blur = 0, width, height, ...props }) => {
 
   if (!objectUrl) return null
 
-  const style = {
-    filter: `blur(${(blur * 20) / 100}px)`, // max 20px
-    width,
-    height,
-  }
+  const style = getStyle(blur, width, height)
 
   if (blob.type.startsWith('image')) {
     return (
