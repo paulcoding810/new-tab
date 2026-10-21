@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { db } from '../helper'
-import { analyzeMedia } from '../helper/media'
+import { analyzeMedia, isLightColor } from '../helper/media'
 import useSettings from '../helper/useSettings'
 import '../index.css'
 import Background from './Background'
@@ -19,7 +19,7 @@ export const NewTab = () => {
       const data = await db.get(mediaId)
       if (cancelled || !data) return
       setMedia(data)
-      if (data.luminance !== undefined) return
+      if (data.color !== undefined) return
       const updated = { ...data, ...(await analyzeMedia(data.blob)) }
       await db.update(updated)
       if (!cancelled) setMedia(updated)
@@ -32,8 +32,13 @@ export const NewTab = () => {
 
   if (!config) return null
 
-  const isLight = (media?.luminance ?? 0) > 0.6
-  const cardClass = isLight ? 'bg-white/50 text-gray-900' : 'bg-black/30 text-white'
+  const color = media?.color
+  const card = color
+    ? {
+        className: `backdrop-blur-md ${isLightColor(color) ? 'text-gray-900' : 'text-white'}`,
+        style: { backgroundColor: `${color}8c` },
+      }
+    : { className: 'backdrop-blur-md bg-black/30 text-white' }
 
   return (
     <div className="fixed inset-0 flex flex-col w-screen h-screen">
@@ -45,17 +50,13 @@ export const NewTab = () => {
 
       {config.showsWeather && (
         <div className="absolute font-bold top-5 right-5">
-          <Weather
-            className={cardClass}
-            apiKey={config.weatherApiKey}
-            unit={config.weatherUnit ?? 'C'}
-          />
+          <Weather {...card} apiKey={config.weatherApiKey} unit={config.weatherUnit ?? 'C'} />
         </div>
       )}
 
       {config.showsTime && (
         <div className="absolute font-bold tracking-tight bottom-8 right-8 text-7xl">
-          <Time className={cardClass} />
+          <Time {...card} />
         </div>
       )}
     </div>

@@ -6,7 +6,7 @@ import Storage from '../helper/Storage'
 const CACHE_TTL = 15 * 60 * 1000
 const weatherCache = new Storage('weather')
 
-function Weather({ apiKey, unit, className = '' }) {
+function Weather({ apiKey, unit, className = '', style }) {
   const [weather, setWeather] = useState(null)
   const [coords, setCoords] = useState(null)
 
@@ -79,6 +79,7 @@ function Weather({ apiKey, unit, className = '' }) {
   return (
     <div
       className={`flex flex-col justify-center p-3 transition-all duration-500 ease-in-out transform rounded-lg shadow-md ${className}`}
+      style={style}
     >
       <p>{weather.name}</p>
       <p>

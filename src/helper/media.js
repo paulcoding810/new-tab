@@ -1,12 +1,29 @@
 const THUMB_WIDTH = 480
-const SAMPLE_WIDTH = 32
+const SAMPLE_WIDTH = 64
 
-const averageLuminance = ({ data }) => {
-  let sum = 0
+const toHex = (rgb) => '#' + rgb.map((x) => Math.round(x).toString(16).padStart(2, '0')).join('')
+
+// Most common 4-bit-per-channel bucket, averaged to its exact color
+const dominantColor = ({ data }) => {
+  const buckets = new Map()
+  let best = null
   for (let i = 0; i < data.length; i += 4) {
-    sum += 0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]
+    if (data[i + 3] < 128) continue
+    const key = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4)
+    const b = buckets.get(key) ?? { count: 0, r: 0, g: 0, b: 0 }
+    b.count++
+    b.r += data[i]
+    b.g += data[i + 1]
+    b.b += data[i + 2]
+    buckets.set(key, b)
+    if (!best || b.count > best.count) best = b
   }
-  return sum / (data.length / 4) / 255
+  return best ? toHex([best.r / best.count, best.g / best.count, best.b / best.count]) : null
+}
+
+export const isLightColor = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5
 }
 
 const drawScaled = (bitmap, width) => {
@@ -16,9 +33,9 @@ const drawScaled = (bitmap, width) => {
   return canvas
 }
 
-// Returns { luminance (0-1), thumb } for images; nulls for anything else
+// Returns { color, thumb } for images; nulls for anything else
 export async function analyzeMedia(blob) {
-  if (!blob?.type.startsWith('image')) return { luminance: null, thumb: null }
+  if (!blob?.type.startsWith('image')) return { color: null, thumb: null }
 
   const bitmap = await createImageBitmap(blob, {
     resizeWidth: THUMB_WIDTH,
@@ -31,7 +48,7 @@ export async function analyzeMedia(blob) {
     })
     const sample = drawScaled(bitmap, SAMPLE_WIDTH)
     const pixels = sample.getContext('2d').getImageData(0, 0, sample.width, sample.height)
-    return { luminance: averageLuminance(pixels), thumb }
+    return { color: dominantColor(pixels), thumb }
   } finally {
     bitmap.close()
   }
