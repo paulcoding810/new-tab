@@ -1,16 +1,24 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { settingsStorage } from '../helper'
 import Storage from '../helper/Storage'
 import Weather from './Weather'
 
 const weatherCache = new Storage('weather')
-const coords = { latitude: 10, longitude: 20 }
+const hanoi = { latitude: 21.03, longitude: 105.85 }
+const paris = { latitude: 48.85, longitude: 2.35 }
 const response = (name, temp = 21) => ({
   name,
   main: { temp },
   weather: [{ icon: '01d', description: 'clear sky' }],
 })
+const paramsFor = (coords, unit = 'metric', appid = 'key') =>
+  new URLSearchParams({
+    lat: coords.latitude,
+    lon: coords.longitude,
+    appid,
+    units: unit,
+  }).toString()
 
 const mockFetch = (body, ok = true) =>
   vi.stubGlobal(
@@ -18,22 +26,29 @@ const mockFetch = (body, ok = true) =>
     vi.fn(async () => ({ ok, json: async () => body })),
   )
 
+const mockGeolocation = (impl) =>
+  Object.defineProperty(navigator, 'geolocation', {
+    configurable: true,
+    value: { getCurrentPosition: vi.fn(impl) },
+  })
+
 describe('Weather', () => {
-  beforeEach(async () => {
-    await settingsStorage.setValue({ coords })
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    mockGeolocation(() => {})
   })
 
   it('fetches with the API key, coords and unit, then caches the response', async () => {
     mockFetch(response('Hanoi'))
-    render(<Weather apiKey="key" unit="F" />)
+    render(<Weather apiKey="key" unit="F" coords={hanoi} />)
 
     await screen.findByText('Hanoi')
     expect(screen.getByText('21°F')).toBeTruthy()
 
     const url = new URL(fetch.mock.calls[0][0])
     expect(Object.fromEntries(url.searchParams)).toEqual({
-      lat: '10',
-      lon: '20',
+      lat: '21.03',
+      lon: '105.85',
       appid: 'key',
       units: 'imperial',
     })
@@ -42,14 +57,13 @@ describe('Weather', () => {
 
   it('uses a fresh cache instead of fetching', async () => {
     mockFetch(response('Network'))
-    const params = new URLSearchParams({ ...{ lat: 10, lon: 20 }, appid: 'key', units: 'metric' })
     await weatherCache.setValue({
-      params: params.toString(),
+      params: paramsFor(hanoi),
       data: response('Cached'),
       fetchedAt: Date.now(),
     })
 
-    render(<Weather apiKey="key" unit="C" />)
+    render(<Weather apiKey="key" unit="C" coords={hanoi} />)
 
     await screen.findByText('Cached')
     expect(fetch).not.toHaveBeenCalled()
@@ -57,14 +71,13 @@ describe('Weather', () => {
 
   it('refetches when the cache is older than 15 minutes', async () => {
     mockFetch(response('Fresh'))
-    const params = new URLSearchParams({ lat: 10, lon: 20, appid: 'key', units: 'metric' })
     await weatherCache.setValue({
-      params: params.toString(),
+      params: paramsFor(hanoi),
       data: response('Stale'),
       fetchedAt: Date.now() - 16 * 60 * 1000,
     })
 
-    render(<Weather apiKey="key" unit="C" />)
+    render(<Weather apiKey="key" unit="C" coords={hanoi} />)
 
     await screen.findByText('Fresh')
     expect(fetch).toHaveBeenCalledTimes(1)
@@ -72,43 +85,94 @@ describe('Weather', () => {
 
   it('refetches when the unit differs from the cached request', async () => {
     mockFetch(response('Imperial'))
-    const params = new URLSearchParams({ lat: 10, lon: 20, appid: 'key', units: 'metric' })
     await weatherCache.setValue({
-      params: params.toString(),
+      params: paramsFor(hanoi),
       data: response('Metric'),
       fetchedAt: Date.now(),
     })
 
-    render(<Weather apiKey="key" unit="F" />)
+    render(<Weather apiKey="key" unit="F" coords={hanoi} />)
 
     await screen.findByText('Imperial')
   })
 
-  it('does not fetch without an API key', async () => {
-    mockFetch(response('Nope'))
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  it('refetches for the new place when the location changes', async () => {
+    mockFetch(response('Hanoi'))
+    const { rerender } = render(<Weather apiKey="key" unit="C" coords={hanoi} />)
+    await screen.findByText('Hanoi')
 
-    const { container } = render(<Weather apiKey={null} unit="C" />)
-    await new Promise((r) => setTimeout(r, 0))
+    mockFetch(response('Paris'))
+    rerender(<Weather apiKey="key" unit="C" coords={{ ...paris, name: 'Paris, FR' }} />)
 
-    expect(fetch).not.toHaveBeenCalled()
-    expect(container.innerHTML).toBe('')
+    await screen.findByText('Paris')
+    expect(new URL(fetch.mock.calls[0][0]).searchParams.get('lat')).toBe('48.85')
   })
 
-  it('does not cache failed responses', async () => {
+  it('does not refetch when settings re-render with equal coords', async () => {
+    mockFetch(response('Hanoi'))
+    const { rerender } = render(<Weather apiKey="key" unit="C" coords={hanoi} />)
+    await screen.findByText('Hanoi')
+
+    rerender(<Weather apiKey="key" unit="C" coords={{ ...hanoi }} />)
+    await new Promise((r) => setTimeout(r, 0))
+
+    expect(fetch).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for an API key with a link to settings when none is set', async () => {
+    mockFetch(response('Nope'))
+    const openOptionsPage = vi.spyOn(chrome.runtime, 'openOptionsPage')
+
+    render(<Weather apiKey={null} unit="C" coords={hanoi} />)
+
+    expect(screen.getByRole('alert').textContent).toContain('Add an OpenWeatherMap API key')
+    fireEvent.click(screen.getByText('Open settings'))
+    expect(openOptionsPage).toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+    expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled()
+  })
+
+  it('keeps API errors on the card and does not cache them', async () => {
     mockFetch({ message: 'Invalid API key' }, false)
-    vi.spyOn(console, 'error').mockImplementation(() => {})
 
-    render(<Weather apiKey="bad" unit="C" />)
+    render(<Weather apiKey="bad" unit="C" coords={hanoi} />)
 
-    await waitFor(() => expect(console.error).toHaveBeenCalled())
-    expect(console.error.mock.calls[0][0].message).toBe('Invalid API key')
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Weather unavailable: Invalid API key',
+    )
     expect(await weatherCache.get()).toBeUndefined()
+  })
+
+  it('detects and saves the location when none is stored', async () => {
+    mockFetch(response('Hanoi'))
+    mockGeolocation((resolve) => resolve({ coords: hanoi }))
+
+    render(<Weather apiKey="key" unit="C" coords={null} />)
+
+    await waitFor(async () => expect(await settingsStorage.get('coords')).toEqual(hanoi))
+  })
+
+  it('explains a failed location lookup', async () => {
+    mockGeolocation((_, reject) => reject(new Error('User denied Geolocation')))
+
+    render(<Weather apiKey="key" unit="C" coords={null} />)
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      "Couldn't detect your location",
+    )
   })
 
   it('applies the card class and style', async () => {
     mockFetch(response('Styled'))
-    render(<Weather apiKey="key" unit="C" className="text-white" style={{ color: 'red' }} />)
+    render(
+      <Weather
+        apiKey="key"
+        unit="C"
+        coords={hanoi}
+        className="text-white"
+        style={{ color: 'red' }}
+      />,
+    )
 
     const card = (await screen.findByText('Styled')).parentElement
     expect(card.className).toContain('text-white')

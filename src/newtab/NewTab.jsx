@@ -95,7 +95,12 @@ export const NewTab = () => {
 
       {config.showsWeather && (
         <div className="absolute font-bold top-5 right-5">
-          <Weather {...card} apiKey={config.weatherApiKey} unit={config.weatherUnit ?? 'C'} />
+          <Weather
+            {...card}
+            apiKey={config.weatherApiKey}
+            unit={config.weatherUnit ?? 'C'}
+            coords={config.coords}
+          />
         </div>
       )}
 

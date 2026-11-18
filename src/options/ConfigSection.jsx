@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Input from '../components/Input'
+import WeatherLocation from './WeatherLocation'
 
 const Toggle = ({ label, checked, onChange }) => (
   <label className="flex items-center justify-between py-2 cursor-pointer group">
@@ -93,6 +94,7 @@ const ConfigSection = ({ config, onChange }) => {
                 </button>
               </div>
             </div>
+            <WeatherLocation coords={config.coords} apiKey={weatherApiKey} onChange={onChange} />
             <div>
               <label className="block mb-1 text-sm text-gray-600">Temperature Unit</label>
               <div className="flex gap-2">
