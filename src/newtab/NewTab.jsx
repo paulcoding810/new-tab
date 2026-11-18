@@ -73,7 +73,7 @@ export const NewTab = () => {
 
   if (!config) return null
 
-  const color = media?.color
+  const color = config.tintCards !== false ? media?.color : null
   const card = color
     ? {
         className: `backdrop-blur-md ${isLightColor(color) ? 'text-gray-900' : 'text-white'}`,

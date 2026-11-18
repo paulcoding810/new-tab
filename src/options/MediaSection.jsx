@@ -310,7 +310,7 @@ const MediaSection = ({ appliedId }) => {
                   if (error) setError(null)
                   setUrl(text)
                 }}
-                placeholder="Enter Media URL"
+                placeholder="Direct image or video URL"
                 selectOnFocus
                 onPaste={(e) => e.stopPropagation()}
               />
@@ -332,6 +332,24 @@ const MediaSection = ({ appliedId }) => {
               </div>
             )}
           </div>
+        </div>
+      )}
+
+      {expanded && (
+        <div className="p-4 text-sm text-gray-600 border border-blue-100 rounded-lg bg-blue-50">
+          <h3 className="mb-2 font-semibold text-gray-800">More ways to add wallpapers</h3>
+          <ul className="space-y-1 list-disc list-inside">
+            <li>
+              Right-click any image or video on a web page and choose{' '}
+              <strong>Set as NewTab background</strong>. It's saved and applied in one step.
+            </li>
+            <li>
+              Copy an image and press <kbd>Ctrl+V</kbd> (<kbd>⌘V</kbd> on Mac) anywhere on this
+              page.
+            </li>
+            <li>Videos work too. They play muted and on a loop.</li>
+            <li>Open these settings any time from the gear on the new tab or the toolbar icon.</li>
+          </ul>
         </div>
       )}
 

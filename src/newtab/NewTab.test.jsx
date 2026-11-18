@@ -140,4 +140,15 @@ describe('NewTab', () => {
     expect(openOptionsPage).toHaveBeenCalled()
     expect(screen.queryByText('No wallpaper selected')).toBeNull()
   })
+
+  it('uses the neutral card when color matching is turned off', async () => {
+    const mediaId = addRecord({ blob: image, url: 'a', color: '#fde68a' })
+    await settingsStorage.setValue({ ...settings, mediaId, tintCards: false })
+
+    const { container } = render(<NewTab />)
+
+    await waitFor(() => expect(container.querySelector('img')).toBeTruthy())
+    expect(card(container).className).toContain('bg-black/30')
+    expect(card(container).style.backgroundColor).toBe('')
+  })
 })

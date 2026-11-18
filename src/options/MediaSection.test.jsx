@@ -45,6 +45,15 @@ describe('MediaSection', () => {
     expect(screen.queryByText('Applied')).toBeNull()
   })
 
+  it('explains the other ways to add wallpapers', async () => {
+    renderSection(ids[0])
+    await waitFor(() => expect(cards()).toHaveLength(2))
+
+    expect(screen.getByText('Set as NewTab background')).toBeTruthy()
+    expect(screen.getByText(/anywhere on this page/)).toBeTruthy()
+    expect(screen.getByText(/Videos work too/)).toBeTruthy()
+  })
+
   describe('delete', () => {
     it('hides the card at once but keeps the data during the undo window', async () => {
       renderSection(ids[0])

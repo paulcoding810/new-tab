@@ -93,4 +93,15 @@ describe('ConfigSection', () => {
     render(<ConfigSection config={{ ...config, showsWallpaper: false }} onChange={vi.fn()} />)
     expect(screen.queryByRole('radiogroup', { name: 'Change wallpaper' })).toBeNull()
   })
+
+  it('lets users turn off matching card color to the wallpaper', () => {
+    const onChange = vi.fn()
+    render(<ConfigSection config={config} onChange={onChange} />)
+
+    const toggle = screen.getByLabelText('Match clock and weather color to wallpaper')
+    expect(toggle.checked).toBe(true)
+    fireEvent.click(toggle)
+
+    expect(onChange).toHaveBeenCalledWith('tintCards', false)
+  })
 })

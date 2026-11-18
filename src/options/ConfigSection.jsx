@@ -155,7 +155,12 @@ const ConfigSection = ({ config, onChange }) => {
         <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 uppercase">
           Effects
         </h3>
-        <div className="space-y-3">
+        <Toggle
+          label="Match clock and weather color to wallpaper"
+          checked={config.tintCards !== false}
+          onChange={(checked) => onChange('tintCards', checked)}
+        />
+        <div className="pt-2 space-y-3">
           <div className="flex items-center justify-between">
             <label className="text-gray-700">Background Blur</label>
             <span className="text-sm font-medium text-gray-500">{blur}%</span>
