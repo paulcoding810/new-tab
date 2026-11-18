@@ -16,6 +16,11 @@ export default class Storage {
     })
   }
 
+  async update(values) {
+    const data = await this.get()
+    return this.setValue({ ...data, ...values })
+  }
+
   async setValue(value) {
     return new Promise((resolve, reject) => {
       chrome.storage.local.set({ [this.namespace]: value }, () => {

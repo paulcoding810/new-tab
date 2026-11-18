@@ -92,6 +92,16 @@ export default class IndexedDBWrapper {
     })
   }
 
+  async getAllKeys() {
+    return new Promise(async (resolve, reject) => {
+      const store = await this.getTransaction('readonly')
+      const request = store.getAllKeys()
+
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+  }
+
   async update(data) {
     return new Promise(async (resolve, reject) => {
       const store = await this.getTransaction('readwrite')

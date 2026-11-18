@@ -76,8 +76,7 @@ const MediaCard = memo(function MediaCard({ item, isApplied, onApply, onDelete }
   )
 })
 
-const MediaSection = () => {
-  const [media, setMedia] = useState(null)
+const MediaSection = ({ appliedId }) => {
   const [medias, setMedias] = useState([])
   const [url, setUrl] = useState('')
   const [progress, setProgress] = useState(0)
@@ -199,7 +198,6 @@ const MediaSection = () => {
       settingsStorage
         .set('mediaId', newMedia.id)
         .then(() => {
-          setMedia(newMedia)
           showToast('Changes applied successfully')
         })
         .catch(logAndSetError)
@@ -241,20 +239,9 @@ const MediaSection = () => {
     }
   }
 
-  const getAppliedMedia = async () => {
-    try {
-      const mediaId = await settingsStorage.get('mediaId')
-      if (mediaId) setMedia(await db.get(mediaId))
-      else setMedia(null)
-    } catch (err) {
-      logAndSetError(err)
-    }
-  }
-
   useEffect(() => {
     db.open().then(() => {
       fetchMedias()
-      getAppliedMedia()
     })
     isPermissionsGranted().then((res) => setGranted(res))
   }, [])
@@ -362,7 +349,7 @@ const MediaSection = () => {
               <MediaCard
                 key={item.id}
                 item={item}
-                isApplied={item.id === media?.id}
+                isApplied={item.id === appliedId}
                 onApply={applyMedia}
                 onDelete={deleteMedia}
               />

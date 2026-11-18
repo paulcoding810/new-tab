@@ -13,7 +13,7 @@ export const Options = () => {
       <div className="max-w-4xl mx-auto w-full space-y-8">
         <ConfigSection config={config} onChange={setConfig} />
         <hr className="border-gray-200" />
-        <MediaSection />
+        <MediaSection appliedId={config.mediaId} />
       </div>
     </main>
   )

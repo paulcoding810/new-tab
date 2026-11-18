@@ -49,4 +49,11 @@ describe('IndexedDBWrapper', () => {
     await db.delete(id)
     expect(await db.getAll()).toEqual([])
   })
+
+  it('lists record keys without loading records', async () => {
+    const db = createDb()
+    const a = await db.add({ url: 'a' })
+    const b = await db.add({ url: 'b' })
+    expect(await db.getAllKeys()).toEqual([a, b])
+  })
 })

@@ -78,4 +78,19 @@ describe('ConfigSection', () => {
     render(<ConfigSection config={{ ...config, showsWeather: false }} onChange={vi.fn()} />)
     expect(screen.queryByText('Temperature Unit')).toBeNull()
   })
+
+  it('saves the wallpaper rotation choice', () => {
+    const onChange = vi.fn()
+    render(<ConfigSection config={config} onChange={onChange} />)
+
+    expect(screen.getByRole('radio', { name: 'Off' }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(screen.getByRole('radio', { name: 'Daily' }))
+
+    expect(onChange).toHaveBeenCalledWith('rotation', 'day')
+  })
+
+  it('hides rotation when the wallpaper is off', () => {
+    render(<ConfigSection config={{ ...config, showsWallpaper: false }} onChange={vi.fn()} />)
+    expect(screen.queryByRole('radiogroup', { name: 'Change wallpaper' })).toBeNull()
+  })
 })

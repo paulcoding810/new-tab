@@ -6,10 +6,10 @@ import MediaSection from './MediaSection'
 
 const UNDO_MS = 6000
 
-const renderSection = () =>
+const renderSection = (appliedId) =>
   render(
     <>
-      <MediaSection />
+      <MediaSection appliedId={appliedId} />
       <Toast ref={toastRef} />
     </>,
   )
@@ -31,9 +31,23 @@ describe('MediaSection', () => {
   })
   afterEach(() => vi.useRealTimers())
 
+  it('marks whichever wallpaper settings say is applied', async () => {
+    const { rerender } = renderSection(ids[0])
+    await waitFor(() => expect(screen.getByText('Applied')).toBeTruthy())
+
+    rerender(
+      <>
+        <MediaSection appliedId={null} />
+        <Toast ref={toastRef} />
+      </>,
+    )
+
+    expect(screen.queryByText('Applied')).toBeNull()
+  })
+
   describe('delete', () => {
     it('hides the card at once but keeps the data during the undo window', async () => {
-      renderSection()
+      renderSection(ids[0])
       await waitFor(() => expect(cards()).toHaveLength(2))
 
       fireEvent.click(screen.getAllByTitle('Delete')[0])
@@ -44,7 +58,7 @@ describe('MediaSection', () => {
     })
 
     it('restores the card when Undo is clicked', async () => {
-      renderSection()
+      renderSection(ids[0])
       await waitFor(() => expect(cards()).toHaveLength(2))
 
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -58,7 +72,7 @@ describe('MediaSection', () => {
     })
 
     it('deletes for real and clears the applied wallpaper once the window closes', async () => {
-      renderSection()
+      renderSection(ids[0])
       await waitFor(() => expect(screen.getByText('Applied')).toBeTruthy())
 
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
@@ -73,7 +87,7 @@ describe('MediaSection', () => {
     })
 
     it('commits pending deletes when the page is hidden', async () => {
-      renderSection()
+      renderSection(ids[0])
       await waitFor(() => expect(cards()).toHaveLength(2))
 
       fireEvent.click(screen.getAllByTitle('Delete')[0])
@@ -88,7 +102,7 @@ describe('MediaSection', () => {
       fireEvent.change(document.querySelector('input[type=file]'), { target: { files } })
 
     it('skips files whose content is already in the library', async () => {
-      renderSection()
+      renderSection(ids[0])
       await waitFor(() => expect(cards()).toHaveLength(2))
 
       upload([new File(['pixels'], 'cat.png', { type: 'image/png' })])

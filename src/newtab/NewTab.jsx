@@ -5,6 +5,7 @@ import useSettings from '../helper/useSettings'
 import '../index.css'
 import Background from './Background'
 import Time from './Time'
+import useWallpaperId from './useWallpaperId'
 import Weather from './Weather'
 
 const openSettings = () => chrome.runtime.openOptionsPage()
@@ -43,19 +44,18 @@ export const NewTab = () => {
   const [config] = useSettings()
   const [media, setMedia] = useState(null)
   const [missing, setMissing] = useState(false)
-  const loaded = config !== null
-  const mediaId = config?.mediaId
+  const wallpaperId = useWallpaperId(config)
 
   useEffect(() => {
-    if (!loaded) return
-    if (!mediaId) {
+    if (wallpaperId === undefined) return
+    if (wallpaperId === null) {
       setMedia(null)
       setMissing(true)
       return
     }
     let cancelled = false
     const load = async () => {
-      const data = await db.get(mediaId)
+      const data = await db.get(wallpaperId)
       if (cancelled) return
       setMissing(!data)
       setMedia(data ?? null)
@@ -69,7 +69,7 @@ export const NewTab = () => {
     return () => {
       cancelled = true
     }
-  }, [loaded, mediaId])
+  }, [wallpaperId])
 
   if (!config) return null
 

@@ -12,6 +12,13 @@ describe('Storage', () => {
     expect(await storage.get('missing')).toBeUndefined()
   })
 
+  it('merges several keys at once with update', async () => {
+    const storage = new Storage('settings')
+    await storage.setValue({ a: 1, b: 2 })
+    await storage.update({ b: 3, c: 4 })
+    expect(await storage.get()).toEqual({ a: 1, b: 3, c: 4 })
+  })
+
   it('replaces the whole namespace with setValue and removes it with clear', async () => {
     const storage = new Storage('settings')
     await storage.set('a', 1)

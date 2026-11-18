@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Input from '../components/Input'
+import { ROTATION_OPTIONS } from '../newtab/rotation'
 import WeatherLocation from './WeatherLocation'
 
 const Toggle = ({ label, checked, onChange }) => (
@@ -68,6 +69,37 @@ const ConfigSection = ({ config, onChange }) => {
           />
         </div>
       </div>
+
+      {showsWallpaper && (
+        <div className="p-4 bg-white border rounded-lg shadow-sm">
+          <h3 className="mb-1 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+            Change Wallpaper
+          </h3>
+          <p className="mb-3 text-sm text-gray-500">
+            Show a random wallpaper from your library instead of always the applied one.
+          </p>
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Change wallpaper">
+            {ROTATION_OPTIONS.map(({ value, label }) => {
+              const selected = (config.rotation ?? 'off') === value
+              return (
+                <button
+                  key={value}
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => onChange('rotation', value)}
+                  className={`px-4 py-2 rounded border transition-colors ${
+                    selected
+                      ? 'bg-blue-500 text-white border-blue-500'
+                      : 'bg-white text-gray-600 border-gray-300 hover:border-blue-400'
+                  }`}
+                >
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {showsWeather && (
         <div className="p-4 bg-white border rounded-lg shadow-sm">
