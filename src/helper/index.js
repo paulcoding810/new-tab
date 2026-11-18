@@ -47,6 +47,12 @@ async function isUrlDuplicated(url) {
   return Boolean(foundMedia)
 }
 
+async function contentKey(blob) {
+  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer())
+  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
+  return `file://sha256-${hex}`
+}
+
 function bytesToMB(bytes) {
   return (bytes / (1024 * 1024)).toFixed(2) + ' MB'
 }
@@ -68,6 +74,7 @@ function isValidURL(string) {
 
 export {
   bytesToMB,
+  contentKey,
   db,
   fetchUrlAndSaveMediaBlob,
   isPermissionsGranted,

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import colors from 'tailwindcss/colors'
 import Check from '../assets/check.svg?react'
 import deleteIcon from '../assets/delete.svg'
@@ -11,6 +11,7 @@ import MediaUploader from '../components/MediaUploader'
 import ProgressBar from '../components/ProgressBar'
 import { showToast } from '../components/Toast'
 import {
+  contentKey,
   db,
   fetchUrlAndSaveMediaBlob,
   isPermissionsGranted,
@@ -22,6 +23,8 @@ import {
 import { analyzeMedia } from '../helper/media'
 import Background from '../newtab/Background'
 import { downloadBlob } from './utils'
+
+const UNDO_MS = 6000
 
 const MediaCard = memo(function MediaCard({ item, isApplied, onApply, onDelete }) {
   return (
@@ -82,6 +85,7 @@ const MediaSection = () => {
   const [error, setError] = useState(null)
   const [granted, setGranted] = useState(false)
   const [expanded, setExpanded] = useState(true)
+  const pendingDeletes = useRef(new Map())
 
   const logAndSetError = useCallback((err) => {
     const error = typeof err == 'string' ? new Error(err) : err
@@ -134,26 +138,61 @@ const MediaSection = () => {
     setIsLoading(true)
     db.getAll()
       .then((items) => {
-        setMedias(items)
+        setMedias(items.filter((item) => !pendingDeletes.current.has(item.id)))
         backfillThumbs(items)
       })
       .catch(logAndSetError)
       .finally(() => setIsLoading(false))
   }, [backfillThumbs, logAndSetError])
 
-  const deleteMedia = useCallback(
-    async (item) => {
-      const id = item.id
-      const currentId = await settingsStorage.get('mediaId')
-      if (id === currentId) {
-        await settingsStorage.set('mediaId', null)
+  const commitDelete = useCallback(
+    async (id) => {
+      clearTimeout(pendingDeletes.current.get(id))
+      pendingDeletes.current.delete(id)
+      try {
+        if ((await settingsStorage.get('mediaId')) === id) {
+          await settingsStorage.set('mediaId', null)
+        }
+        await db.delete(id)
+      } catch (err) {
+        logAndSetError(err)
       }
-      db.delete(id)
-        .then(() => fetchMedias())
-        .catch(logAndSetError)
     },
-    [fetchMedias, logAndSetError],
+    [logAndSetError],
   )
+
+  // Hide the card now, delete for real only after the undo window closes
+  const deleteMedia = useCallback(
+    (item) => {
+      const id = item.id
+      setMedias((prev) => prev.filter((m) => m.id !== id))
+      pendingDeletes.current.set(
+        id,
+        setTimeout(() => commitDelete(id), UNDO_MS),
+      )
+      showToast('Wallpaper deleted', {
+        duration: UNDO_MS,
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            clearTimeout(pendingDeletes.current.get(id))
+            pendingDeletes.current.delete(id)
+            fetchMedias()
+          },
+        },
+      })
+    },
+    [commitDelete, fetchMedias],
+  )
+
+  useEffect(() => {
+    const flush = () => [...pendingDeletes.current.keys()].forEach(commitDelete)
+    window.addEventListener('pagehide', flush)
+    return () => {
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [commitDelete])
 
   const applyMedia = useCallback(
     (newMedia) => {
@@ -182,13 +221,23 @@ const MediaSection = () => {
   }
 
   const onFiles = async (files) => {
+    let skipped = 0
     try {
       for (const file of files) {
-        await saveMediaBlob(`file://${Date.now()}_${file.name}`, file)
+        const key = await contentKey(file)
+        if (await isUrlDuplicated(key)) {
+          skipped++
+          continue
+        }
+        await saveMediaBlob(key, file)
       }
-      fetchMedias()
+      if (skipped) {
+        showToast(`Skipped ${skipped} file${skipped === 1 ? '' : 's'} already in your library`)
+      }
     } catch (err) {
       logAndSetError(err)
+    } finally {
+      fetchMedias()
     }
   }
 

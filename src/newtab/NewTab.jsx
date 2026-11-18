@@ -7,18 +7,59 @@ import Background from './Background'
 import Time from './Time'
 import Weather from './Weather'
 
+const openSettings = () => chrome.runtime.openOptionsPage()
+
+const SettingsButton = () => (
+  <button
+    onClick={openSettings}
+    title="Settings"
+    aria-label="Open settings"
+    className="absolute p-2 text-white transition-opacity rounded-full top-4 left-4 bg-black/30 opacity-40 hover:opacity-100 focus:opacity-100 backdrop-blur-md"
+  >
+    <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  </button>
+)
+
+const EmptyWallpaper = () => (
+  <div className="flex flex-col items-center justify-center flex-1 gap-3 p-8 text-center text-gray-600">
+    <h2 className="text-xl font-semibold text-gray-800">No wallpaper selected</h2>
+    <p className="max-w-md text-sm">
+      Pick one from your library, upload your own, or right-click any image or video on the web and
+      choose “Set as NewTab background”.
+    </p>
+    <button
+      onClick={openSettings}
+      className="px-4 py-2 mt-2 font-semibold text-blue-600 border border-blue-500 rounded hover:bg-blue-50"
+    >
+      Open settings
+    </button>
+  </div>
+)
+
 export const NewTab = () => {
   const [config] = useSettings()
   const [media, setMedia] = useState(null)
+  const [missing, setMissing] = useState(false)
+  const loaded = config !== null
   const mediaId = config?.mediaId
 
   useEffect(() => {
-    if (!mediaId) return setMedia(null)
+    if (!loaded) return
+    if (!mediaId) {
+      setMedia(null)
+      setMissing(true)
+      return
+    }
     let cancelled = false
     const load = async () => {
       const data = await db.get(mediaId)
-      if (cancelled || !data) return
-      setMedia(data)
+      if (cancelled) return
+      setMissing(!data)
+      setMedia(data ?? null)
+      if (!data) return
       if (data.color !== undefined) return
       const updated = { ...data, ...(await analyzeMedia(data.blob)) }
       await db.update(updated)
@@ -28,7 +69,7 @@ export const NewTab = () => {
     return () => {
       cancelled = true
     }
-  }, [mediaId])
+  }, [loaded, mediaId])
 
   if (!config) return null
 
@@ -47,6 +88,10 @@ export const NewTab = () => {
           {media && <Background blob={media.blob} blur={config.blur} />}
         </div>
       )}
+
+      {config.showsWallpaper && missing && <EmptyWallpaper />}
+
+      <SettingsButton />
 
       {config.showsWeather && (
         <div className="absolute font-bold top-5 right-5">

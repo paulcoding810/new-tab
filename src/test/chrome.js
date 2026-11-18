@@ -31,7 +31,8 @@ export function createChromeMock(initial = {}) {
   }
 
   return {
-    runtime: { lastError: undefined },
+    runtime: { lastError: undefined, openOptionsPage: () => {} },
+    permissions: { contains: async () => true, request: (_, callback) => callback(true) },
     storage: {
       local,
       onChanged: {

@@ -1,0 +1,106 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Toast, toastRef } from '../components/Toast'
+import { db, settingsStorage } from '../helper'
+import MediaSection from './MediaSection'
+
+const UNDO_MS = 6000
+
+const renderSection = () =>
+  render(
+    <>
+      <MediaSection />
+      <Toast ref={toastRef} />
+    </>,
+  )
+
+const cards = () => screen.queryAllByText(/^(Apply|Applied)$/)
+
+describe('MediaSection', () => {
+  let ids
+  beforeEach(async () => {
+    // fake-indexeddb can't clone jsdom Blobs, so store records without them
+    const realAdd = db.add.bind(db)
+    vi.spyOn(db, 'add').mockImplementation(({ blob, ...record }) => realAdd(record))
+    await db.clear()
+    ids = [
+      await db.add({ url: 'https://a.test/1.png' }),
+      await db.add({ url: 'https://a.test/2.png' }),
+    ]
+    await settingsStorage.setValue({ mediaId: ids[0], maxBlobSize: 1_000_000 })
+  })
+  afterEach(() => vi.useRealTimers())
+
+  describe('delete', () => {
+    it('hides the card at once but keeps the data during the undo window', async () => {
+      renderSection()
+      await waitFor(() => expect(cards()).toHaveLength(2))
+
+      fireEvent.click(screen.getAllByTitle('Delete')[0])
+
+      expect(cards()).toHaveLength(1)
+      expect(screen.getByRole('status').textContent).toContain('Wallpaper deleted')
+      expect(await db.getAll()).toHaveLength(2)
+    })
+
+    it('restores the card when Undo is clicked', async () => {
+      renderSection()
+      await waitFor(() => expect(cards()).toHaveLength(2))
+
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      fireEvent.click(screen.getAllByTitle('Delete')[0])
+      fireEvent.click(screen.getByText('Undo'))
+      act(() => vi.advanceTimersByTime(UNDO_MS))
+      vi.useRealTimers()
+
+      await waitFor(() => expect(cards()).toHaveLength(2))
+      expect(await db.getAll()).toHaveLength(2)
+    })
+
+    it('deletes for real and clears the applied wallpaper once the window closes', async () => {
+      renderSection()
+      await waitFor(() => expect(screen.getByText('Applied')).toBeTruthy())
+
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      // Newest first, so the applied (first-added) item is the last card
+      const deleteButtons = screen.getAllByTitle('Delete')
+      fireEvent.click(deleteButtons[deleteButtons.length - 1])
+      act(() => vi.advanceTimersByTime(UNDO_MS))
+      vi.useRealTimers()
+
+      await waitFor(async () => expect(await db.getAll()).toHaveLength(1))
+      expect(await settingsStorage.get('mediaId')).toBeNull()
+    })
+
+    it('commits pending deletes when the page is hidden', async () => {
+      renderSection()
+      await waitFor(() => expect(cards()).toHaveLength(2))
+
+      fireEvent.click(screen.getAllByTitle('Delete')[0])
+      window.dispatchEvent(new Event('pagehide'))
+
+      await waitFor(async () => expect(await db.getAll()).toHaveLength(1))
+    })
+  })
+
+  describe('upload', () => {
+    const upload = (files) =>
+      fireEvent.change(document.querySelector('input[type=file]'), { target: { files } })
+
+    it('skips files whose content is already in the library', async () => {
+      renderSection()
+      await waitFor(() => expect(cards()).toHaveLength(2))
+
+      upload([new File(['pixels'], 'cat.png', { type: 'image/png' })])
+      await waitFor(() => expect(cards()).toHaveLength(3))
+
+      upload([
+        new File(['pixels'], 'cat (1).png', { type: 'image/png' }),
+        new File(['other'], 'dog.png', { type: 'image/png' }),
+      ])
+
+      await waitFor(() => expect(cards()).toHaveLength(4))
+      expect(screen.getByRole('status').textContent).toBe('Skipped 1 file already in your library')
+    })
+  })
+})

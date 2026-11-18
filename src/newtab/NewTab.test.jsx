@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db, settingsStorage } from '../helper'
 import { analyzeMedia } from '../helper/media'
@@ -99,5 +99,45 @@ describe('NewTab', () => {
     await waitFor(() => expect(container.firstChild).toBeTruthy())
     expect(container.querySelector('h1')).toBeNull()
     expect(container.querySelector('img')).toBeNull()
+  })
+
+  it('explains an empty wallpaper and links to settings', async () => {
+    const openOptionsPage = vi.spyOn(chrome.runtime, 'openOptionsPage')
+    await settingsStorage.setValue({ ...settings, mediaId: null })
+
+    render(<NewTab />)
+
+    await screen.findByText('No wallpaper selected')
+    fireEvent.click(screen.getByText('Open settings'))
+    expect(openOptionsPage).toHaveBeenCalled()
+  })
+
+  it('shows the empty state when the applied wallpaper no longer exists', async () => {
+    await settingsStorage.setValue({ ...settings, mediaId: 404 })
+
+    render(<NewTab />)
+
+    await screen.findByText('No wallpaper selected')
+  })
+
+  it('does not show the empty state when wallpaper is turned off', async () => {
+    await settingsStorage.setValue({ ...settings, showsWallpaper: false, mediaId: null })
+
+    const { container } = render(<NewTab />)
+
+    await waitFor(() => expect(container.firstChild).toBeTruthy())
+    expect(screen.queryByText('No wallpaper selected')).toBeNull()
+  })
+
+  it('always offers a settings button', async () => {
+    const openOptionsPage = vi.spyOn(chrome.runtime, 'openOptionsPage')
+    const mediaId = addRecord({ blob: image, url: 'a', color: '#000000' })
+    await settingsStorage.setValue({ ...settings, mediaId })
+
+    render(<NewTab />)
+
+    fireEvent.click(await screen.findByLabelText('Open settings'))
+    expect(openOptionsPage).toHaveBeenCalled()
+    expect(screen.queryByText('No wallpaper selected')).toBeNull()
   })
 })
