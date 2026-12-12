@@ -1,3 +1,12 @@
+const createEvent = () => {
+  const listeners = new Set()
+  return {
+    addListener: (listener) => listeners.add(listener),
+    removeListener: (listener) => listeners.delete(listener),
+    dispatch: (...args) => Promise.all([...listeners].map((listener) => listener(...args))),
+  }
+}
+
 // In-memory stand-in for the chrome.storage.local and runtime APIs used by the extension
 export function createChromeMock(initial = {}) {
   const data = structuredClone(initial)
@@ -31,7 +40,16 @@ export function createChromeMock(initial = {}) {
   }
 
   return {
-    runtime: { lastError: undefined, openOptionsPage: () => {} },
+    runtime: {
+      lastError: undefined,
+      openOptionsPage: () => {},
+      getURL: (path) => `chrome-extension://test-id/${path}`,
+      onInstalled: createEvent(),
+    },
+    action: { onClicked: createEvent() },
+    contextMenus: { create: () => {}, onClicked: createEvent() },
+    scripting: { executeScript: async () => [] },
+    tabs: { create: async (props) => props },
     permissions: { contains: async () => true, request: (_, callback) => callback(true) },
     storage: {
       local,
