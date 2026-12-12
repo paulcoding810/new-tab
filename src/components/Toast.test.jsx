@@ -35,4 +35,18 @@ describe('Toast', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('status')).toBeNull()
   })
+
+  it('keeps an action toast when a plain message is shown', () => {
+    const onClick = vi.fn()
+    act(() => showToast('Deleted', { duration: 5000, action: { label: 'Undo', onClick } }))
+    act(() => showToast('Applied', 1000))
+
+    expect(screen.getAllByRole('status').map((el) => el.textContent)).toEqual([
+      'DeletedUndo',
+      'Applied',
+    ])
+    act(() => vi.advanceTimersByTime(1000))
+    fireEvent.click(screen.getByText('Undo'))
+    expect(onClick).toHaveBeenCalled()
+  })
 })

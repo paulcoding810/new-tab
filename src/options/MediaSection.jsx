@@ -86,7 +86,7 @@ const MediaSection = ({ appliedId }) => {
   const [error, setError] = useState(null)
   const [granted, setGranted] = useState(false)
   const [expanded, setExpanded] = useState(true)
-  const pendingDeletes = useRef(new Map())
+  const pendingDeletes = useRef(new Set())
 
   const logAndSetError = useCallback((err) => {
     const error = typeof err == 'string' ? new Error(err) : err
@@ -146,49 +146,47 @@ const MediaSection = ({ appliedId }) => {
       .finally(() => setIsLoading(false))
   }, [backfillThumbs, logAndSetError])
 
-  const commitDelete = useCallback(
-    async (id) => {
-      clearTimeout(pendingDeletes.current.get(id))
-      pendingDeletes.current.delete(id)
-      try {
-        await deleteMediaRecords([id])
-      } catch (err) {
-        logAndSetError(err)
-      }
-    },
-    [logAndSetError],
-  )
+  const deleteTimer = useRef()
 
-  // Hide the card now, delete for real only after the undo window closes
+  const commitDeletes = useCallback(async () => {
+    const ids = [...pendingDeletes.current]
+    pendingDeletes.current.clear()
+    try {
+      await deleteMediaRecords(ids)
+    } catch (err) {
+      logAndSetError(err)
+    }
+  }, [logAndSetError])
+
+  // Hide the card now; deletes made close together share one undo window and one Undo
   const deleteMedia = useCallback(
     (item) => {
-      const id = item.id
-      setMedias((prev) => prev.filter((m) => m.id !== id))
-      pendingDeletes.current.set(
-        id,
-        setTimeout(() => commitDelete(id), UNDO_MS),
-      )
-      showToast('Wallpaper deleted', {
+      setMedias((prev) => prev.filter((m) => m.id !== item.id))
+      pendingDeletes.current.add(item.id)
+      clearTimeout(deleteTimer.current)
+      deleteTimer.current = setTimeout(commitDeletes, UNDO_MS)
+      const count = pendingDeletes.current.size
+      showToast(count === 1 ? 'Wallpaper deleted' : `${count} wallpapers deleted`, {
         duration: UNDO_MS,
         action: {
           label: 'Undo',
           onClick: () => {
-            clearTimeout(pendingDeletes.current.get(id))
-            pendingDeletes.current.delete(id)
+            clearTimeout(deleteTimer.current)
+            pendingDeletes.current.clear()
             fetchMedias()
           },
         },
       })
     },
-    [commitDelete, fetchMedias],
+    [commitDeletes, fetchMedias],
   )
 
   useEffect(() => {
     // The page may be torn down before IndexedDB finishes, so the background deletes them
     const flush = () => {
-      const ids = [...pendingDeletes.current.keys()]
+      const ids = [...pendingDeletes.current]
       if (!ids.length) return
-      ids.forEach((id) => clearTimeout(pendingDeletes.current.get(id)))
+      clearTimeout(deleteTimer.current)
       pendingDeletes.current.clear()
       chrome.runtime.sendMessage({ type: DELETE_MEDIA, ids })
     }

@@ -95,6 +95,38 @@ describe('MediaSection', () => {
       expect(await settingsStorage.get('mediaId')).toBeNull()
     })
 
+    it('keeps Undo when another action shows a toast during the window', async () => {
+      renderSection(ids[0])
+      await waitFor(() => expect(cards()).toHaveLength(2))
+
+      fireEvent.click(screen.getAllByTitle('Delete')[0])
+      fireEvent.click(screen.getByText('Applied'))
+      await screen.findByText('Changes applied successfully')
+      fireEvent.click(screen.getByText('Undo'))
+
+      await waitFor(() => expect(cards()).toHaveLength(2))
+      expect(await db.getAll()).toHaveLength(2)
+    })
+
+    it('undoes every delete made in a row', async () => {
+      renderSection(ids[0])
+      await waitFor(() => expect(cards()).toHaveLength(2))
+
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      fireEvent.click(screen.getAllByTitle('Delete')[0])
+      act(() => vi.advanceTimersByTime(4000))
+      fireEvent.click(screen.getAllByTitle('Delete')[0])
+      expect(screen.getByRole('status').textContent).toContain('2 wallpapers deleted')
+
+      act(() => vi.advanceTimersByTime(4000))
+      fireEvent.click(screen.getByText('Undo'))
+      act(() => vi.advanceTimersByTime(UNDO_MS))
+      vi.useRealTimers()
+
+      await waitFor(() => expect(cards()).toHaveLength(2))
+      expect(await db.getAll()).toHaveLength(2)
+    })
+
     it('hands pending deletes to the background when the page is hidden', async () => {
       const sendMessage = vi.spyOn(chrome.runtime, 'sendMessage')
       renderSection(ids[0])
