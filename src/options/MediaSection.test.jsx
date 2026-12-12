@@ -95,14 +95,27 @@ describe('MediaSection', () => {
       expect(await settingsStorage.get('mediaId')).toBeNull()
     })
 
-    it('commits pending deletes when the page is hidden', async () => {
+    it('hands pending deletes to the background when the page is hidden', async () => {
+      const sendMessage = vi.spyOn(chrome.runtime, 'sendMessage')
       renderSection(ids[0])
       await waitFor(() => expect(cards()).toHaveLength(2))
 
       fireEvent.click(screen.getAllByTitle('Delete')[0])
       window.dispatchEvent(new Event('pagehide'))
 
-      await waitFor(async () => expect(await db.getAll()).toHaveLength(1))
+      expect(sendMessage).toHaveBeenCalledWith({ type: 'DELETE_MEDIA', ids: [ids[1]] })
+    })
+
+    it('hands pending deletes to the background on unmount, once', async () => {
+      const sendMessage = vi.spyOn(chrome.runtime, 'sendMessage')
+      const { unmount } = renderSection(ids[0])
+      await waitFor(() => expect(cards()).toHaveLength(2))
+
+      fireEvent.click(screen.getAllByTitle('Delete')[0])
+      window.dispatchEvent(new Event('pagehide'))
+      unmount()
+
+      expect(sendMessage).toHaveBeenCalledTimes(1)
     })
   })
 

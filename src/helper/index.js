@@ -53,6 +53,15 @@ async function contentKey(blob) {
   return `file://sha256-${hex}`
 }
 
+const DELETE_MEDIA = 'DELETE_MEDIA'
+
+async function deleteMediaRecords(ids) {
+  await Promise.all(ids.map((id) => db.delete(id)))
+  if (ids.includes(await settingsStorage.get('mediaId'))) {
+    await settingsStorage.set('mediaId', null)
+  }
+}
+
 function bytesToMB(bytes) {
   return (bytes / (1024 * 1024)).toFixed(2) + ' MB'
 }
@@ -75,6 +84,8 @@ function isValidURL(string) {
 export {
   bytesToMB,
   contentKey,
+  DELETE_MEDIA,
+  deleteMediaRecords,
   db,
   fetchUrlAndSaveMediaBlob,
   isPermissionsGranted,

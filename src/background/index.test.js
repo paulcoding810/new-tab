@@ -44,6 +44,19 @@ describe('background', () => {
     expect(create).toHaveBeenCalledWith({ url: 'chrome-extension://test-id/options.html' })
   })
 
+  it('deletes media handed over by a closing options page and clears the applied one', async () => {
+    const keep = await db.add({ url: 'keep' })
+    const applied = await db.add({ url: 'applied' })
+    const other = await db.add({ url: 'other' })
+    await settingsStorage.setValue({ mediaId: applied })
+    await loadBackground()
+
+    chrome.runtime.onMessage.dispatch({ type: 'DELETE_MEDIA', ids: [applied, other] }, {})
+
+    await vi.waitFor(async () => expect(await db.getAllKeys()).toEqual([keep]))
+    await vi.waitFor(async () => expect(await settingsStorage.get('mediaId')).toBeNull())
+  })
+
   describe('on install', () => {
     it('seeds the default wallpaper and settings', async () => {
       mockFetch({ ok: true, blob: async () => image })

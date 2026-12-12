@@ -1,4 +1,11 @@
-import { db, isUrlDuplicated, settingsStorage, validateBlob } from '../helper'
+import {
+  db,
+  DELETE_MEDIA,
+  deleteMediaRecords,
+  isUrlDuplicated,
+  settingsStorage,
+  validateBlob,
+} from '../helper'
 import { hideLoading, showError, showLoading, showSuccess } from './scripts'
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -28,6 +35,12 @@ chrome.runtime.onInstalled.addListener(async () => {
     })
   } catch (error) {
     console.error('Failed to init data', error)
+  }
+})
+
+chrome.runtime.onMessage.addListener((message) => {
+  if (message?.type === DELETE_MEDIA) {
+    deleteMediaRecords(message.ids).catch((error) => console.error('Failed to delete media', error))
   }
 })
 

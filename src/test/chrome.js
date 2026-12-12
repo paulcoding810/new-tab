@@ -45,6 +45,10 @@ export function createChromeMock(initial = {}) {
       openOptionsPage: () => {},
       getURL: (path) => `chrome-extension://test-id/${path}`,
       onInstalled: createEvent(),
+      onMessage: createEvent(),
+      sendMessage(message) {
+        return this.onMessage.dispatch(message, {})
+      },
     },
     action: { onClicked: createEvent() },
     contextMenus: { create: () => {}, onClicked: createEvent() },

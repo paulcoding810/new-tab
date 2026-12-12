@@ -13,6 +13,8 @@ import { showToast } from '../components/Toast'
 import {
   contentKey,
   db,
+  DELETE_MEDIA,
+  deleteMediaRecords,
   fetchUrlAndSaveMediaBlob,
   isPermissionsGranted,
   isUrlDuplicated,
@@ -149,10 +151,7 @@ const MediaSection = ({ appliedId }) => {
       clearTimeout(pendingDeletes.current.get(id))
       pendingDeletes.current.delete(id)
       try {
-        if ((await settingsStorage.get('mediaId')) === id) {
-          await settingsStorage.set('mediaId', null)
-        }
-        await db.delete(id)
+        await deleteMediaRecords([id])
       } catch (err) {
         logAndSetError(err)
       }
@@ -185,13 +184,20 @@ const MediaSection = ({ appliedId }) => {
   )
 
   useEffect(() => {
-    const flush = () => [...pendingDeletes.current.keys()].forEach(commitDelete)
+    // The page may be torn down before IndexedDB finishes, so the background deletes them
+    const flush = () => {
+      const ids = [...pendingDeletes.current.keys()]
+      if (!ids.length) return
+      ids.forEach((id) => clearTimeout(pendingDeletes.current.get(id)))
+      pendingDeletes.current.clear()
+      chrome.runtime.sendMessage({ type: DELETE_MEDIA, ids })
+    }
     window.addEventListener('pagehide', flush)
     return () => {
       window.removeEventListener('pagehide', flush)
       flush()
     }
-  }, [commitDelete])
+  }, [])
 
   const applyMedia = useCallback(
     (newMedia) => {
