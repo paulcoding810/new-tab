@@ -216,7 +216,7 @@ const MediaSection = ({ appliedId }) => {
   const applyMedia = useCallback(
     (newMedia) => {
       settingsStorage
-        .set('mediaId', newMedia.id)
+        .update({ mediaId: newMedia.id, rotatedAt: Date.now() })
         .then(() => {
           showToast('Changes applied successfully')
         })

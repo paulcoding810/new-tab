@@ -105,6 +105,7 @@ describe('background', () => {
       const [saved] = await db.getAll()
       expect(saved.url).toBe('https://example.com/cat.png')
       expect(await settingsStorage.get('mediaId')).toBe(saved.id)
+      expect(Date.now() - (await settingsStorage.get('rotatedAt'))).toBeLessThan(1000)
       expect(injected().map((call) => call.func)).toEqual([
         'showLoading',
         'showSuccess',

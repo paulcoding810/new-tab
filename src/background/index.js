@@ -75,7 +75,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
         await validateBlob(blob)
 
         const id = await db.add({ blob, url: url })
-        await settingsStorage.set('mediaId', id)
+        await settingsStorage.update({ mediaId: id, rotatedAt: Date.now() })
         chrome.scripting.executeScript({
           target: { tabId: tab.id },
           func: showSuccess,

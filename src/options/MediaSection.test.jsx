@@ -60,6 +60,17 @@ describe('MediaSection', () => {
     expect(screen.getByText(/Videos work too/)).toBeTruthy()
   })
 
+  it('restarts the rotation interval when a wallpaper is applied', async () => {
+    await settingsStorage.update({ rotation: 'day', rotatedAt: 0 })
+    renderSection(ids[0])
+    await waitFor(() => expect(cards()).toHaveLength(2))
+
+    fireEvent.click(screen.getByText('Apply'))
+
+    await waitFor(async () => expect(await settingsStorage.get('mediaId')).toBe(ids[1]))
+    expect(Date.now() - (await settingsStorage.get('rotatedAt'))).toBeLessThan(1000)
+  })
+
   describe('thumbnail backfill', () => {
     const image = new Blob(['x'], { type: 'image/png' })
 

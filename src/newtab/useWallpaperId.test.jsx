@@ -95,6 +95,14 @@ describe('useWallpaperId', () => {
       expect(saved.blur).toBe(10)
     })
 
+    it('keeps a wallpaper applied just now even when the last rotation was long ago', async () => {
+      await settingsStorage.setValue({ mediaId: ids[2], rotatedAt: Date.now() })
+      const { result } = renderWith({ mediaId: ids[2], rotation: 'day', rotatedAt: Date.now() })
+
+      await waitFor(() => expect(result.current).toBe(ids[2]))
+      expect(await settingsStorage.get('mediaId')).toBe(ids[2])
+    })
+
     it('picks another wallpaper right away when the applied one was deleted', async () => {
       await settingsStorage.setValue({ mediaId: 999 })
       const { result } = renderWith({ mediaId: 999, rotation: 'hour', rotatedAt: Date.now() })
