@@ -2,9 +2,15 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Toast, toastRef } from '../components/Toast'
 import { db, settingsStorage } from '../helper'
+import { analyzeMedia } from '../helper/media'
 import MediaSection from './MediaSection'
 
 const UNDO_MS = 6000
+
+vi.mock('../helper/media', async (importOriginal) => ({
+  ...(await importOriginal()),
+  analyzeMedia: vi.fn(async () => ({ color: '#000000', thumb: null })),
+}))
 
 const renderSection = (appliedId) =>
   render(
@@ -52,6 +58,51 @@ describe('MediaSection', () => {
     expect(screen.getByText('Set as NewTab background')).toBeTruthy()
     expect(screen.getByText(/anywhere on this page/)).toBeTruthy()
     expect(screen.getByText(/Videos work too/)).toBeTruthy()
+  })
+
+  describe('thumbnail backfill', () => {
+    const image = new Blob(['x'], { type: 'image/png' })
+
+    beforeEach(() => {
+      URL.createObjectURL = vi.fn(() => 'blob:x')
+      URL.revokeObjectURL = vi.fn()
+    })
+
+    it('does not write back a record deleted while its thumbnail was being made', async () => {
+      await db.clear()
+      const id = await db.add({ url: 'old' })
+      vi.spyOn(db, 'getAll').mockResolvedValue([{ id, url: 'old', blob: image }])
+      let finish
+      analyzeMedia.mockImplementationOnce(
+        () => new Promise((resolve) => (finish = () => resolve({ color: '#fff', thumb: null }))),
+      )
+
+      renderSection(null)
+      await waitFor(() => expect(finish).toBeDefined())
+      await db.delete(id)
+      finish()
+      await new Promise((r) => setTimeout(r, 50))
+
+      expect(await db.get(id)).toBeUndefined()
+    })
+
+    it('skips a record that is waiting to be deleted', async () => {
+      const update = vi.spyOn(db, 'update')
+      vi.spyOn(db, 'getAll').mockResolvedValue([{ id: ids[1], url: 'x', blob: image }])
+      let finish
+      analyzeMedia.mockImplementationOnce(
+        () => new Promise((resolve) => (finish = () => resolve({ color: '#fff', thumb: null }))),
+      )
+
+      renderSection(null)
+      await waitFor(() => expect(cards()).toHaveLength(1))
+      await waitFor(() => expect(finish).toBeDefined())
+      fireEvent.click(screen.getByTitle('Delete'))
+      finish()
+      await new Promise((r) => setTimeout(r, 50))
+
+      expect(update).not.toHaveBeenCalled()
+    })
   })
 
   describe('delete', () => {

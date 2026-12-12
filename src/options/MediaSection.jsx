@@ -139,8 +139,12 @@ const MediaSection = ({ appliedId }) => {
   const backfillThumbs = useCallback(async (items) => {
     for (const item of items) {
       if (item.thumb !== undefined || !item.blob?.type.startsWith('image')) continue
+      if (pendingDeletes.current.has(item.id)) continue
       try {
-        const updated = { ...item, ...(await analyzeMedia(item.blob)) }
+        const meta = await analyzeMedia(item.blob)
+        const current = await db.get(item.id)
+        if (!current || pendingDeletes.current.has(item.id)) continue
+        const updated = { ...current, ...meta }
         await db.update(updated)
         setMedias((prev) => prev.map((m) => (m.id === updated.id ? updated : m)))
       } catch (err) {
