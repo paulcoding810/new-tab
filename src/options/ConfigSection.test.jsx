@@ -104,4 +104,34 @@ describe('ConfigSection', () => {
 
     expect(onChange).toHaveBeenCalledWith('tintCards', false)
   })
+
+  it('shows changes saved elsewhere without writing them back', () => {
+    const onChange = vi.fn()
+    const { rerender } = render(<ConfigSection config={config} onChange={onChange} />)
+
+    rerender(
+      <ConfigSection
+        config={{ ...config, weatherApiKey: 'from-elsewhere', blur: 60 }}
+        onChange={onChange}
+      />,
+    )
+    act(() => vi.advanceTimersByTime(1000))
+
+    expect(onChange).not.toHaveBeenCalled()
+    expect(screen.getByText('60%')).toBeTruthy()
+    expect(screen.getByPlaceholderText('Enter your OpenWeatherMap API key').value).toBe(
+      'from-elsewhere',
+    )
+  })
+
+  it('lets a local edit win over an older stored value', () => {
+    const onChange = vi.fn()
+    const { rerender } = render(<ConfigSection config={config} onChange={onChange} />)
+
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '30' } })
+    rerender(<ConfigSection config={{ ...config, blur: 10 }} onChange={onChange} />)
+    act(() => vi.advanceTimersByTime(150))
+
+    expect(onChange).toHaveBeenCalledWith('blur', 30)
+  })
 })

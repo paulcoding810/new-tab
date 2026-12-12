@@ -21,15 +21,16 @@ const Toggle = ({ label, checked, onChange }) => (
 
 const useDebouncedSetting = (config, key, onChange, delay) => {
   const value = config[key]
-  const [draft, setDraft] = useState(value)
+  const [draft, setDraft] = useState(null)
 
   useEffect(() => {
-    if (draft === value) return
-    const timeout = setTimeout(() => onChange(key, draft), delay)
+    if (!draft) return
+    if (draft.value === value) return setDraft(null)
+    const timeout = setTimeout(() => onChange(key, draft.value), delay)
     return () => clearTimeout(timeout)
   }, [draft, value, key, onChange, delay])
 
-  return [draft, setDraft]
+  return [draft ? draft.value : value, (next) => setDraft({ value: next })]
 }
 
 const ConfigSection = ({ config, onChange }) => {
