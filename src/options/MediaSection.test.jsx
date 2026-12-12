@@ -155,6 +155,26 @@ describe('MediaSection', () => {
     const upload = (files) =>
       fireEvent.change(document.querySelector('input[type=file]'), { target: { files } })
 
+    it('restores a file that is waiting to be deleted instead of skipping it', async () => {
+      const sendMessage = vi.spyOn(chrome.runtime, 'sendMessage')
+      renderSection(ids[0])
+      await waitFor(() => expect(cards()).toHaveLength(2))
+      const file = () => new File(['pixels'], 'cat.png', { type: 'image/png' })
+      upload([file()])
+      await waitFor(() => expect(cards()).toHaveLength(3))
+
+      fireEvent.click(screen.getAllByTitle('Delete')[0])
+      expect(cards()).toHaveLength(2)
+      upload([file()])
+
+      await waitFor(() => expect(cards()).toHaveLength(3))
+      expect(screen.getAllByRole('status').map((el) => el.textContent)).toContain(
+        'Restored 1 wallpaper',
+      )
+      window.dispatchEvent(new Event('pagehide'))
+      expect(sendMessage).not.toHaveBeenCalled()
+    })
+
     it('skips files whose content is already in the library', async () => {
       renderSection(ids[0])
       await waitFor(() => expect(cards()).toHaveLength(2))

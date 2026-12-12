@@ -87,12 +87,21 @@ const MediaSection = ({ appliedId }) => {
   const [granted, setGranted] = useState(false)
   const [expanded, setExpanded] = useState(true)
   const pendingDeletes = useRef(new Set())
+  const deleteTimer = useRef()
 
   const logAndSetError = useCallback((err) => {
     const error = typeof err == 'string' ? new Error(err) : err
     setError(error)
     console.error('[NewTab]:', error)
   }, [])
+
+  // Re-adding something that is waiting to be deleted cancels that delete
+  const restoreIfPending = async (key) => {
+    const existing = await db.getByIndex('urlIndex', key)
+    if (!existing || !pendingDeletes.current.delete(existing.id)) return false
+    if (!pendingDeletes.current.size) clearTimeout(deleteTimer.current)
+    return true
+  }
 
   const fetchMedia = async () => {
     if (!url) {
@@ -104,6 +113,11 @@ const MediaSection = ({ appliedId }) => {
       return
     }
 
+    if (await restoreIfPending(url)) {
+      fetchMedias()
+      showToast('Wallpaper restored')
+      return
+    }
     const duplicated = await isUrlDuplicated(url)
     if (duplicated) {
       showToast('Media already exists in database')
@@ -145,8 +159,6 @@ const MediaSection = ({ appliedId }) => {
       .catch(logAndSetError)
       .finally(() => setIsLoading(false))
   }, [backfillThumbs, logAndSetError])
-
-  const deleteTimer = useRef()
 
   const commitDeletes = useCallback(async () => {
     const ids = [...pendingDeletes.current]
@@ -224,16 +236,23 @@ const MediaSection = ({ appliedId }) => {
 
   const onFiles = async (files) => {
     let skipped = 0
+    let restored = 0
     try {
       for (const file of files) {
         const key = await contentKey(file)
+        if (await restoreIfPending(key)) {
+          restored++
+          continue
+        }
         if (await isUrlDuplicated(key)) {
           skipped++
           continue
         }
         await saveMediaBlob(key, file)
       }
-      if (skipped) {
+      if (restored) {
+        showToast(`Restored ${restored} wallpaper${restored === 1 ? '' : 's'}`)
+      } else if (skipped) {
         showToast(`Skipped ${skipped} file${skipped === 1 ? '' : 's'} already in your library`)
       }
     } catch (err) {
