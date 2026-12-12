@@ -50,6 +50,23 @@ pnpm build # for Chrome extension
 pnpm build:firefox # for Firefox add-on
 ```
 
+### Testing
+
+```bash
+pnpm test                  # unit tests
+pnpm probe                 # Chrome: real new tab and settings pages
+pnpm probe:firefox         # Firefox Developer Edition
+pnpm probe --width 500 --height 700 --empty
+```
+
+The probe builds the extension, opens the real new tab and settings pages with a seeded wallpaper
+and weather, saves a screenshot to `qa/pages/` and exits 1 if a widget overlaps another or leaves
+the window.
+
+- Chrome needs Playwright's Chromium (`npx playwright install chromium`) or `CHROME_PATH`, because
+  branded Chrome no longer loads unpacked extensions from the command line.
+- Firefox needs Developer Edition or Nightly, or `FIREFOX_PATH`.
+
 ### Loading in Chrome
 
 1. Enable Developer mode
@@ -70,6 +87,19 @@ To create a zip file for distribution, run:
 pnpm zip # for chrome
 pnpm zip:firefox # for firefox
 ```
+
+### Reproducing a release build
+
+Release builds are bundled and minified. To rebuild one from source, for example for an add-on
+store review, check out the release tag and run:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm build           # Chrome, output in build/chrome
+pnpm build:firefox   # Firefox, output in build/firefox
+```
+
+This matches what the release workflow runs, on Node.js 22 and pnpm 9.
 
 ---
 
