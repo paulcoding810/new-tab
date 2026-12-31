@@ -496,7 +496,7 @@ function checkNewTab(metrics) {
 
 function checkOptions(metrics) {
   const problems = []
-  if (!metrics.headings.includes('Display Settings')) problems.push('options page did not render')
+  if (!metrics.headings.includes('Wallpapers')) problems.push('options page did not render')
   if (metrics.page.scrollWidth > metrics.window.width)
     problems.push(`options page scrolls sideways (${metrics.page.scrollWidth}px)`)
   return problems
@@ -518,7 +518,8 @@ try {
 
   const options = await driver.open('options.html')
   await options.evaluate(seed)
-  await sleep(500)
+  await options.evaluate('location.reload()')
+  await sleep(1500)
 
   const newTab = await driver.open('newtab.html')
   await sleep(1000)
