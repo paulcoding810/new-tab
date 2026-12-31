@@ -455,7 +455,7 @@ const measureNewTab = `(() => {
 })()`
 
 const measureOptions = `(() => JSON.stringify({
-  window: { width: innerWidth, height: innerHeight },
+  window: { width: document.documentElement.clientWidth, height: innerHeight },
   page: { scrollWidth: document.documentElement.scrollWidth },
   headings: [...document.querySelectorAll('h2')].map((h) => h.textContent),
 }))()`
