@@ -1,18 +1,17 @@
 import { Buffer } from 'node:buffer'
-import { spawn } from 'node:child_process'
 import {
   cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
-  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { homedir, platform, tmpdir } from 'node:os'
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { startChrome } from './chrome.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = resolve(ROOT, process.argv[2] ?? 'qa/store')
@@ -64,34 +63,6 @@ const baseSettings = {
   blur: 0,
 }
 
-function findChrome() {
-  if (process.env.CHROME_PATH) return process.env.CHROME_PATH
-  const apps =
-    {
-      darwin: [
-        'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
-        'chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
-      ],
-      linux: ['chrome-linux64/chrome', 'chrome-linux/chrome'],
-    }[platform()] ?? []
-  const roots = [
-    join(homedir(), 'Library/Caches/ms-playwright'),
-    join(homedir(), '.cache/ms-playwright'),
-  ]
-  for (const root of roots.filter(existsSync)) {
-    const versions = readdirSync(root)
-      .filter((dir) => /^chromium-\d+$/.test(dir))
-      .sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1]))
-    for (const version of versions) {
-      const bin = apps.map((app) => join(root, version, app)).find(existsSync)
-      if (bin) return bin
-    }
-  }
-  throw new Error(
-    'No Chrome for Testing found. Set CHROME_PATH or run `npx playwright install chromium`.',
-  )
-}
-
 // Grant most visited sites up front, as a user who turned them on would have
 function prepareExtension() {
   const ext = mkdtempSync(join(tmpdir(), 'new-tab-store-ext-'))
@@ -101,59 +72,6 @@ function prepareExtension() {
   manifest.optional_permissions = []
   writeFileSync(join(ext, 'manifest.json'), JSON.stringify(manifest))
   return ext
-}
-
-async function startChrome(ext, profile) {
-  const child = spawn(
-    findChrome(),
-    [
-      `--user-data-dir=${profile}`,
-      '--remote-debugging-port=0',
-      '--no-first-run',
-      '--no-default-browser-check',
-      '--headless=new',
-      '--hide-scrollbars',
-      '--force-color-profile=srgb',
-      `--disable-extensions-except=${ext}`,
-      `--load-extension=${ext}`,
-      'about:blank',
-    ],
-    { stdio: ['ignore', 'pipe', 'pipe'] },
-  )
-  const wsUrl = await new Promise((resolve, reject) => {
-    let buffer = ''
-    const read = (chunk) => {
-      buffer += chunk
-      const match = buffer.match(/DevTools listening on (ws:\S+)/)
-      if (match) resolve(match[1])
-    }
-    child.stdout.on('data', read)
-    child.stderr.on('data', read)
-    child.on('exit', (code) => reject(new Error(`Chrome exited early with code ${code}`)))
-  })
-  const ws = new WebSocket(wsUrl)
-  await new Promise((resolve) => ws.addEventListener('open', resolve))
-  let nextId = 1
-  const pending = new Map()
-  ws.addEventListener('message', (event) => {
-    const message = JSON.parse(event.data)
-    pending.get(message.id)?.(message)
-    pending.delete(message.id)
-  })
-  const send = (method, params = {}, extra = {}) =>
-    new Promise((resolve, reject) => {
-      const id = nextId++
-      pending.set(id, (m) =>
-        m.error ? reject(new Error(`${method}: ${m.error.message}`)) : resolve(m.result),
-      )
-      ws.send(JSON.stringify({ id, method, params, ...extra }))
-    })
-  const stop = async () => {
-    ws.close()
-    child.kill()
-    await new Promise((r) => (child.exitCode === null ? child.once('exit', r) : r()))
-  }
-  return { send, stop }
 }
 
 async function extensionOrigin(send) {
@@ -200,6 +118,10 @@ const opener = (send, origin) =>
         return result.result.value
       },
       save: async (name) => {
+        await session('Runtime.evaluate', {
+          expression: 'Promise.all(document.getAnimations().map((a) => a.finished))',
+          awaitPromise: true,
+        })
         const { data } = await session('Page.captureScreenshot', { format: 'png' })
         const file = join(OUT, name)
         writeFileSync(file, Buffer.from(data, 'base64'))
@@ -209,20 +131,14 @@ const opener = (send, origin) =>
     }
   }
 
+// A fresh install adds the default wallpapers; key them by name
 const seed = `(async () => {
   for (let i = 0; i < 50 && !(await settingsStorage.get('initialized')); i++) {
     await new Promise((r) => setTimeout(r, 200))
   }
-  await db.clear()
-  ${readFileSync(join(ROOT, 'scripts/store-wallpapers.js'), 'utf8')}
-  const ids = {}
-  for (const [name, paint] of Object.entries(WALLPAPERS)) {
-    const canvas = new OffscreenCanvas(1920, 1080)
-    paint(canvas.getContext('2d'), 1920, 1080)
-    const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.92 })
-    ids[name] = await db.add({ blob, url: 'file://sha256-store-' + name })
-  }
   await chrome.storage.local.set({ weather: ${JSON.stringify(weatherCache)} })
+  const ids = {}
+  for (const { id, url } of await db.getAll()) ids[url.match(/(\\w+)\\.svg$/)[1]] = id
   return ids
 })()`
 
@@ -238,7 +154,10 @@ if (!existsSync(join(BUILD, 'manifest.json'))) {
 
 const ext = prepareExtension()
 const profile = mkdtempSync(join(tmpdir(), 'new-tab-store-profile-'))
-const chrome = await startChrome(ext, profile)
+const chrome = await startChrome(profile, [
+  `--disable-extensions-except=${ext}`,
+  `--load-extension=${ext}`,
+])
 let exitCode = 0
 
 try {
