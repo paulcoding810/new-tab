@@ -170,4 +170,23 @@ describe('ConfigSection', () => {
     expect(onChange).toHaveBeenCalledWith('searchEngine', 'duckduckgo')
     expect(onChange).toHaveBeenCalledWith('showsSearch', false)
   })
+
+  it('previews the blur on the applied wallpaper, and only when there is one', () => {
+    URL.createObjectURL = vi.fn(() => 'blob:preview')
+    URL.revokeObjectURL = vi.fn()
+    const { rerender } = render(<ConfigSection config={config} onChange={vi.fn()} />)
+    expect(screen.queryByTestId('blur-preview')).toBeNull()
+
+    rerender(
+      <ConfigSection
+        config={{ ...config, blur: 40 }}
+        onChange={vi.fn()}
+        preview={new Blob(['x'], { type: 'image/webp' })}
+      />,
+    )
+
+    const preview = screen.getByTestId('blur-preview')
+    expect(preview.style.filter).toBe('blur(4px)')
+    expect(preview.querySelector('img').getAttribute('src')).toBe('blob:preview')
+  })
 })

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Input from '../components/Input'
+import Background from '../newtab/Background'
 import { ROTATION_OPTIONS } from '../newtab/rotation'
 import { SEARCH_ENGINES } from '../newtab/search'
 import WeatherLocation from './WeatherLocation'
@@ -67,7 +68,7 @@ const useDebouncedSetting = (config, key, onChange, delay) => {
   return [draft ? draft.value : value, (next) => setDraft({ value: next })]
 }
 
-const ConfigSection = ({ config, onChange }) => {
+const ConfigSection = ({ config, onChange, preview }) => {
   const { showsTime, showsWeather, showsWallpaper, weatherUnit } = config
   const [weatherApiKey, setWeatherApiKey] = useDebouncedSetting(
     config,
@@ -223,19 +224,17 @@ const ConfigSection = ({ config, onChange }) => {
             }}
             className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-500"
           />
-          <div className="mt-4 overflow-hidden border rounded-lg">
-            <div
-              className="relative h-32 overflow-hidden"
-              style={{ filter: `blur(${blur / 10}px)` }}
-            >
-              <img
-                src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=400&q=80"
-                alt="Blur preview"
-                className="object-cover w-full h-full"
-                crossOrigin="anonymous"
-              />
+          {preview && (
+            <div className="mt-4 overflow-hidden border rounded-lg">
+              <div
+                className="relative h-32 overflow-hidden"
+                style={{ filter: `blur(${blur / 10}px)` }}
+                data-testid="blur-preview"
+              >
+                <Background blob={preview} width="100%" height="100%" autoPlay={false} />
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>
