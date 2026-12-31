@@ -104,6 +104,16 @@ const ConfigSection = ({ config, onChange, preview }) => {
             onChange={(checked) => onChange('showsSearch', checked)}
           />
           <Toggle
+            label="Most visited sites"
+            checked={Boolean(config.showsShortcuts)}
+            onChange={(checked) => {
+              if (!checked) return onChange('showsShortcuts', false)
+              chrome.permissions.request({ permissions: ['topSites'] }, (granted) => {
+                if (granted) onChange('showsShortcuts', true)
+              })
+            }}
+          />
+          <Toggle
             label="Weather"
             checked={showsWeather}
             onChange={(checked) => onChange('showsWeather', checked)}

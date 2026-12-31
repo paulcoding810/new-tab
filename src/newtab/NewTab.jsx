@@ -7,6 +7,7 @@ import '../index.css'
 import Background from './Background'
 import { rememberPageColor } from './pageColor'
 import SearchBox from './SearchBox'
+import Shortcuts from './Shortcuts'
 import Time from './Time'
 import useWallpaperId, { nextWallpaper } from './useWallpaperId'
 import Weather from './Weather'
@@ -42,7 +43,9 @@ const NextWallpaperButton = ({ onClick }) => (
 
 const EmptyWallpaper = () => (
   <div className="flex flex-col items-center gap-3 p-8 text-center text-gray-600 dark:text-gray-300">
-    <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100">No wallpaper selected</h2>
+    <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100">
+      No wallpaper selected
+    </h2>
     <p className="max-w-md text-sm">
       Pick one from your library, upload your own, or right-click any image or video on the web and
       choose “Set as NewTab background”.
@@ -128,6 +131,7 @@ export const NewTab = () => {
 
       <main className="flex flex-col items-center justify-center flex-1 gap-6 pb-[12vh]">
         {config.showsSearch !== false && <SearchBox engine={config.searchEngine} />}
+        {config.showsShortcuts && <Shortcuts {...card} />}
         {config.showsWallpaper && missing && <EmptyWallpaper />}
       </main>
 

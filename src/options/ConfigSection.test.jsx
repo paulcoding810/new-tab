@@ -189,4 +189,30 @@ describe('ConfigSection', () => {
     expect(preview.style.filter).toBe('blur(4px)')
     expect(preview.querySelector('img').getAttribute('src')).toBe('blob:preview')
   })
+
+  it('asks for the most visited permission before turning shortcuts on', () => {
+    const onChange = vi.fn()
+    const request = vi
+      .spyOn(chrome.permissions, 'request')
+      .mockImplementationOnce((_, callback) => callback(false))
+    render(<ConfigSection config={config} onChange={onChange} />)
+
+    fireEvent.click(screen.getByLabelText('Most visited sites'))
+    expect(request).toHaveBeenCalledWith({ permissions: ['topSites'] }, expect.any(Function))
+    expect(onChange).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByLabelText('Most visited sites'))
+    expect(onChange).toHaveBeenCalledWith('showsShortcuts', true)
+  })
+
+  it('turns shortcuts off without asking', () => {
+    const onChange = vi.fn()
+    const request = vi.spyOn(chrome.permissions, 'request')
+    render(<ConfigSection config={{ ...config, showsShortcuts: true }} onChange={onChange} />)
+
+    fireEvent.click(screen.getByLabelText('Most visited sites'))
+
+    expect(request).not.toHaveBeenCalled()
+    expect(onChange).toHaveBeenCalledWith('showsShortcuts', false)
+  })
 })

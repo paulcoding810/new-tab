@@ -43,6 +43,7 @@ export default defineManifest({
     },
   ],
   permissions: ['scripting','contextMenus', 'storage'],
+  optional_permissions: ['topSites'],
   host_permissions: ['https://*/*'],
   chrome_url_overrides: {
     newtab: 'newtab.html',
