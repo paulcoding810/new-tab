@@ -548,6 +548,9 @@ try {
   const newTabFile = resolve(args.out, `${name}-newtab.png`)
   writeFileSync(newTabFile, Buffer.from(await newTab.screenshot(), 'base64'))
   console.log(`Screenshot: ${newTabFile}`)
+  const optionsFile = resolve(args.out, `${name}-options.png`)
+  writeFileSync(optionsFile, Buffer.from(await options.screenshot(), 'base64'))
+  console.log(`Screenshot: ${optionsFile}`)
 } catch (error) {
   console.error(error.message)
   exitCode = 2
