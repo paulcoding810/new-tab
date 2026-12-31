@@ -157,6 +157,23 @@ describe('Weather', () => {
     expect(openOptionsPage).toHaveBeenCalled()
   })
 
+  it('sends nothing until Firefox has location consent', async () => {
+    mockFetch(response('Hanoi'))
+    chrome.runtime.getManifest = () => ({
+      browser_specific_settings: {
+        gecko: { data_collection_permissions: { required: ['none'], optional: ['locationInfo'] } },
+      },
+    })
+    chrome.permissions.getAll = async () => ({ permissions: [], data_collection: [] })
+
+    render(<Weather apiKey="key" unit="C" coords={hanoi} />)
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Allow sharing your location with OpenWeatherMap to see the weather.',
+    )
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
   it('applies the card class and style', async () => {
     mockFetch(response('Styled'))
     render(

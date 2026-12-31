@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Input from '../components/Input'
+import { hasLocationConsent, requestLocationConsent } from '../helper/locationConsent'
 import { SEARCH_ENGINES } from '../newtab/search'
 import ApiKeyStatus from './ApiKeyStatus'
 import { buttonClass, Card, Choices, SettingRow, ToggleRow, useDebouncedSetting } from './ui'
@@ -70,22 +71,25 @@ const ApiKeyField = ({ config, onChange }) => {
 
 const TOP_SITES = { permissions: ['topSites'] }
 
-// A restored backup can turn shortcuts on in a browser that never granted the permission
-const useTopSitesGranted = () => {
+// A restored backup can turn a widget on in a browser that never granted what it needs
+const useGranted = (check) => {
   const [granted, setGranted] = useState(null)
   useEffect(() => {
     let cancelled = false
-    chrome.permissions.contains(TOP_SITES).then((result) => !cancelled && setGranted(result))
+    check().then((result) => !cancelled && setGranted(result))
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [check])
   return [granted, setGranted]
 }
 
+const hasTopSites = () => chrome.permissions.contains(TOP_SITES)
+
 const WidgetSettings = ({ config, onChange }) => {
   const hidden = config.hiddenShortcuts ?? []
-  const [topSitesGranted, setTopSitesGranted] = useTopSitesGranted()
+  const [topSitesGranted, setTopSitesGranted] = useGranted(hasTopSites)
+  const [locationConsent, setLocationConsent] = useGranted(hasLocationConsent)
 
   return (
     <>
@@ -152,9 +156,16 @@ const WidgetSettings = ({ config, onChange }) => {
 
       <WidgetCard
         title="Weather"
-        hint="Current weather in the top-right corner."
-        checked={config.showsWeather}
-        onToggle={(checked) => onChange('showsWeather', checked)}
+        hint="Current weather in the top-right corner. Your location is sent to OpenWeatherMap."
+        checked={Boolean(config.showsWeather) && locationConsent !== false}
+        onToggle={(checked) => {
+          if (!checked) return onChange('showsWeather', false)
+          requestLocationConsent().then((granted) => {
+            if (!granted) return
+            setLocationConsent(true)
+            onChange('showsWeather', true)
+          })
+        }}
       >
         <ApiKeyField config={config} onChange={onChange} />
         <div className="px-5 py-4">

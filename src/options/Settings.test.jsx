@@ -248,6 +248,32 @@ describe('settings', () => {
     expect(toggle.checked).toBe(true)
   })
 
+  it('asks Firefox for location consent before turning weather on', async () => {
+    chrome.runtime.getManifest = () => ({
+      browser_specific_settings: {
+        gecko: { data_collection_permissions: { required: ['none'], optional: ['locationInfo'] } },
+      },
+    })
+    chrome.permissions.getAll = async () => ({ permissions: [], data_collection: [] })
+    const request = vi
+      .spyOn(chrome.permissions, 'request')
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true)
+    const onChange = vi.fn()
+    render(<Settings config={{ ...config, showsWeather: true }} onChange={onChange} />)
+    const toggle = screen.getByLabelText('Weather')
+    await act(async () => {})
+    expect(toggle.checked).toBe(false)
+
+    await act(async () => fireEvent.click(toggle))
+    expect(request).toHaveBeenCalledWith({ data_collection: ['locationInfo'] })
+    expect(onChange).not.toHaveBeenCalled()
+
+    await act(async () => fireEvent.click(toggle))
+    expect(onChange).toHaveBeenCalledWith('showsWeather', true)
+    expect(toggle.checked).toBe(true)
+  })
+
   it('saves how the wallpaper fits the screen', () => {
     const onChange = vi.fn()
     render(<Settings config={config} onChange={onChange} />)

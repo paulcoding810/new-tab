@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { hasLocationConsent } from '../helper/locationConsent'
 import Storage from '../helper/Storage'
 import { fetchWeather } from '../helper/weather'
 
@@ -9,6 +10,7 @@ function Weather({ apiKey, unit, coords, className = '', style }) {
   const [weather, setWeather] = useState(null)
   const [error, setError] = useState(null)
   const [visits, setVisits] = useState(0)
+  const [consent, setConsent] = useState(null)
   const latitude = coords?.latitude
   const longitude = coords?.longitude
   const hasCoords = latitude != null && longitude != null
@@ -21,7 +23,17 @@ function Weather({ apiKey, unit, coords, className = '', style }) {
   }, [])
 
   useEffect(() => {
-    if (!apiKey || !hasCoords) return
+    let cancelled = false
+    hasLocationConsent()
+      .then((granted) => !cancelled && setConsent(granted))
+      .catch(() => !cancelled && setConsent(false))
+    return () => {
+      cancelled = true
+    }
+  }, [visits])
+
+  useEffect(() => {
+    if (!apiKey || !hasCoords || !consent) return
 
     let cancelled = false
     const params = new URLSearchParams({
@@ -51,14 +63,16 @@ function Weather({ apiKey, unit, coords, className = '', style }) {
     return () => {
       cancelled = true
     }
-  }, [hasCoords, latitude, longitude, apiKey, unit, visits])
+  }, [hasCoords, latitude, longitude, apiKey, unit, visits, consent])
 
   const cardClass = `flex flex-col justify-center p-3 transition-all duration-500 ease-in-out transform rounded-lg ${className}`
   const message = !apiKey
     ? 'Add an OpenWeatherMap API key to see the weather.'
     : !hasCoords
       ? 'Set your location to see the weather.'
-      : error
+      : consent === false
+        ? 'Allow sharing your location with OpenWeatherMap to see the weather.'
+        : error
 
   if (message) {
     return (
