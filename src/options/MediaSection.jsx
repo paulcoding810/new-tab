@@ -114,6 +114,7 @@ const MediaSection = forwardRef(function MediaSection({ appliedId }, ref) {
   const [granted, setGranted] = useState(false)
   const pendingDeletes = useRef(new Set())
   const deleteTimer = useRef()
+  const loadedIds = useRef(null)
 
   // The new tab reads this so it never rotates to a wallpaper that is about to be deleted
   const sharePendingDeletes = useCallback(() => {
@@ -197,6 +198,7 @@ const MediaSection = forwardRef(function MediaSection({ appliedId }, ref) {
     setIsLoading(true)
     db.getAll()
       .then((items) => {
+        loadedIds.current = new Set(items.map((item) => item.id))
         setMedias(items.filter((item) => !pendingDeletes.current.has(item.id)))
         backfillThumbs(items)
       })
@@ -268,6 +270,12 @@ const MediaSection = forwardRef(function MediaSection({ appliedId }, ref) {
     }),
     [commitDeletes],
   )
+
+  // The context menu adds and applies a wallpaper from the background, so load it
+  useEffect(() => {
+    if (appliedId == null || !loadedIds.current || loadedIds.current.has(appliedId)) return
+    fetchMedias()
+  }, [appliedId, fetchMedias])
 
   // Applying a wallpaper elsewhere (e.g. the context menu) keeps it from being deleted
   useEffect(() => {

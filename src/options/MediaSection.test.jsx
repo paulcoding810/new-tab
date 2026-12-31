@@ -53,6 +53,22 @@ describe('MediaSection', () => {
     expect(screen.queryByText('Applied')).toBeNull()
   })
 
+  it('shows a wallpaper added and applied from the context menu', async () => {
+    const { rerender } = renderSection(ids[0])
+    await waitFor(() => expect(cards()).toHaveLength(2))
+
+    const added = await db.add({ url: 'https://site.test/menu.jpg' })
+    rerender(
+      <>
+        <MediaSection appliedId={added} />
+        <Toast ref={toastRef} />
+      </>,
+    )
+
+    await waitFor(() => expect(cards()).toHaveLength(3))
+    expect(screen.getByText('Applied')).toBeTruthy()
+  })
+
   it('links web wallpapers to their source but not uploaded files', async () => {
     await db.add({ url: 'file://sha256-abc' })
     renderSection(ids[0])
