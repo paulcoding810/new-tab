@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import Input from '../components/Input'
 import { detectLocation, formatLocation, searchCities } from '../helper/weather'
+import { buttonClass } from './ui'
 
 const WeatherLocation = ({ coords, apiKey, onChange }) => {
   const [query, setQuery] = useState('')
@@ -42,8 +43,8 @@ const WeatherLocation = ({ coords, apiKey, onChange }) => {
 
   return (
     <div>
-      <label className="block mb-1 text-sm text-gray-600 dark:text-gray-300">Location</label>
-      <p className="mb-2 text-sm text-gray-800 dark:text-gray-100">
+      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Location</p>
+      <p className="mt-0.5 mb-2 text-sm text-gray-500 dark:text-gray-400">
         {coords ? formatLocation(coords) : 'Not set — detected automatically on the next new tab'}
       </p>
       <form onSubmit={search} className="flex gap-2">
@@ -57,7 +58,7 @@ const WeatherLocation = ({ coords, apiKey, onChange }) => {
         <button
           type="submit"
           disabled={!apiKey || !query.trim() || busy}
-          className="px-4 py-2 text-sm font-semibold text-blue-600 dark:text-blue-300 border dark:border-gray-700 border-blue-500 rounded hover:bg-blue-50 dark:hover:bg-blue-950 disabled:text-gray-400 disabled:border-gray-300 disabled:hover:bg-transparent"
+          className={buttonClass.secondary}
         >
           Search
         </button>
@@ -66,14 +67,14 @@ const WeatherLocation = ({ coords, apiKey, onChange }) => {
         type="button"
         onClick={useCurrentLocation}
         disabled={busy}
-        className="mt-2 text-sm font-medium text-blue-600 dark:text-blue-300 hover:underline disabled:text-gray-400"
+        className={`mt-2 ${buttonClass.link}`}
       >
         Use my current location
       </button>
       {error && <p className="mt-2 text-sm text-red-600 dark:text-red-300">{error}</p>}
       {results &&
         (results.length ? (
-          <ul className="mt-2 border dark:border-gray-700 divide-y rounded">
+          <ul className="mt-2 overflow-hidden border border-gray-200 divide-y divide-gray-100 rounded-lg dark:border-gray-700 dark:divide-gray-700">
             {results.map((city) => (
               <li key={`${city.latitude},${city.longitude}`}>
                 <button

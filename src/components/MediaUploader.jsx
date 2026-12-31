@@ -61,23 +61,44 @@ export default function MediaUploader({ onFiles }) {
 
   return (
     <div
-      className={`w-full p-4 mx-auto text-center border rounded-lg ${isDragging ? 'bg-blue-100 dark:bg-blue-900 border-blue-500' : ''}`}
+      className={`flex flex-col items-center justify-center h-full gap-2 p-6 text-center border-2 border-dashed rounded-xl transition-colors ${
+        isDragging
+          ? 'border-blue-500 bg-blue-50 dark:bg-blue-950'
+          : 'border-gray-300 dark:border-gray-600'
+      }`}
       onDrop={handleDrop}
       onDragOver={handleDragOver}
       onDragLeave={() => setIsDragging(false)}
     >
-      <h2 className="mb-3 text-lg font-semibold">Upload, Drop or Paste Images/Videos</h2>
-
-      <input
-        type="file"
-        multiple
-        ref={ref}
-        accept="image/*, video/*"
-        onChange={handleUploadedFiles}
-        className="block w-full h-10 p-2 mb-3 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded"
-      />
-      <p className="text-sm text-gray-500 dark:text-gray-400">
-        or drag files here, or paste a copied image anywhere
+      <span className="flex items-center justify-center w-10 h-10 text-blue-600 bg-blue-50 rounded-full dark:bg-blue-950 dark:text-blue-300">
+        <svg
+          viewBox="0 0 24 24"
+          className="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />
+        </svg>
+      </span>
+      <p className="text-sm font-medium text-gray-900 dark:text-gray-100">
+        Drop images or videos here, or{' '}
+        <label className="text-blue-600 cursor-pointer hover:underline dark:text-blue-300">
+          choose files
+          <input
+            type="file"
+            multiple
+            ref={ref}
+            accept="image/*, video/*"
+            onChange={handleUploadedFiles}
+            className="sr-only"
+          />
+        </label>
+      </p>
+      <p className="text-xs text-gray-500 dark:text-gray-400">
+        You can also paste a copied image anywhere.
       </p>
     </div>
   )

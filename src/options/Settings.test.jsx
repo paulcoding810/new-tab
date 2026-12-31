@@ -1,6 +1,16 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import ConfigSection from './ConfigSection'
+import LookSettings from './LookSettings'
+import WallpaperOptions from './WallpaperOptions'
+import WidgetSettings from './WidgetSettings'
+
+const Settings = (props) => (
+  <>
+    <WallpaperOptions {...props} />
+    <WidgetSettings {...props} />
+    <LookSettings {...props} />
+  </>
+)
 
 const config = {
   showsTime: true,
@@ -11,13 +21,19 @@ const config = {
   blur: 0,
 }
 
-describe('ConfigSection', () => {
-  beforeEach(() => vi.useFakeTimers())
+describe('settings', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({ ok: true, status: 200 })),
+    )
+  })
   afterEach(() => vi.useRealTimers())
 
   it('saves toggles immediately', () => {
     const onChange = vi.fn()
-    render(<ConfigSection config={config} onChange={onChange} />)
+    render(<Settings config={config} onChange={onChange} />)
 
     fireEvent.click(screen.getByLabelText('Clock'))
 
@@ -26,7 +42,7 @@ describe('ConfigSection', () => {
 
   it('saves the temperature unit immediately', () => {
     const onChange = vi.fn()
-    render(<ConfigSection config={config} onChange={onChange} />)
+    render(<Settings config={config} onChange={onChange} />)
 
     fireEvent.click(screen.getByText('°F'))
 
@@ -35,7 +51,7 @@ describe('ConfigSection', () => {
 
   it('updates the blur label at once but saves only after the slider settles', () => {
     const onChange = vi.fn()
-    render(<ConfigSection config={config} onChange={onChange} />)
+    render(<Settings config={config} onChange={onChange} />)
     const slider = screen.getByRole('slider')
 
     fireEvent.change(slider, { target: { value: '10' } })
@@ -53,8 +69,8 @@ describe('ConfigSection', () => {
 
   it('debounces the API key by 500ms', () => {
     const onChange = vi.fn()
-    render(<ConfigSection config={config} onChange={onChange} />)
-    const input = screen.getByPlaceholderText('Enter your OpenWeatherMap API key')
+    render(<Settings config={config} onChange={onChange} />)
+    const input = screen.getByPlaceholderText('Paste your API key')
 
     fireEvent.change(input, { target: { value: 'abc' } })
     act(() => vi.advanceTimersByTime(499))
@@ -66,7 +82,7 @@ describe('ConfigSection', () => {
 
   it('does not save when the value matches the stored one', () => {
     const onChange = vi.fn()
-    render(<ConfigSection config={{ ...config, blur: 30 }} onChange={onChange} />)
+    render(<Settings config={{ ...config, blur: 30 }} onChange={onChange} />)
 
     fireEvent.change(screen.getByRole('slider'), { target: { value: '30' } })
     act(() => vi.advanceTimersByTime(1000))
@@ -75,13 +91,13 @@ describe('ConfigSection', () => {
   })
 
   it('hides weather settings when weather is off', () => {
-    render(<ConfigSection config={{ ...config, showsWeather: false }} onChange={vi.fn()} />)
-    expect(screen.queryByText('Temperature Unit')).toBeNull()
+    render(<Settings config={{ ...config, showsWeather: false }} onChange={vi.fn()} />)
+    expect(screen.queryByRole('radiogroup', { name: 'Temperature unit' })).toBeNull()
   })
 
   it('saves the wallpaper rotation choice', () => {
     const onChange = vi.fn()
-    render(<ConfigSection config={config} onChange={onChange} />)
+    render(<Settings config={config} onChange={onChange} />)
 
     expect(screen.getByRole('radio', { name: 'Off' }).getAttribute('aria-checked')).toBe('true')
     fireEvent.click(screen.getByRole('radio', { name: 'Daily' }))
@@ -90,13 +106,13 @@ describe('ConfigSection', () => {
   })
 
   it('hides rotation when the wallpaper is off', () => {
-    render(<ConfigSection config={{ ...config, showsWallpaper: false }} onChange={vi.fn()} />)
+    render(<Settings config={{ ...config, showsWallpaper: false }} onChange={vi.fn()} />)
     expect(screen.queryByRole('radiogroup', { name: 'Change wallpaper' })).toBeNull()
   })
 
   it('lets users turn off matching card color to the wallpaper', () => {
     const onChange = vi.fn()
-    render(<ConfigSection config={config} onChange={onChange} />)
+    render(<Settings config={config} onChange={onChange} />)
 
     const toggle = screen.getByLabelText('Match clock and weather color to wallpaper')
     expect(toggle.checked).toBe(true)
@@ -107,10 +123,10 @@ describe('ConfigSection', () => {
 
   it('shows changes saved elsewhere without writing them back', () => {
     const onChange = vi.fn()
-    const { rerender } = render(<ConfigSection config={config} onChange={onChange} />)
+    const { rerender } = render(<Settings config={config} onChange={onChange} />)
 
     rerender(
-      <ConfigSection
+      <Settings
         config={{ ...config, weatherApiKey: 'from-elsewhere', blur: 60 }}
         onChange={onChange}
       />,
@@ -119,17 +135,15 @@ describe('ConfigSection', () => {
 
     expect(onChange).not.toHaveBeenCalled()
     expect(screen.getByText('60%')).toBeTruthy()
-    expect(screen.getByPlaceholderText('Enter your OpenWeatherMap API key').value).toBe(
-      'from-elsewhere',
-    )
+    expect(screen.getByPlaceholderText('Paste your API key').value).toBe('from-elsewhere')
   })
 
   it('lets a local edit win over an older stored value', () => {
     const onChange = vi.fn()
-    const { rerender } = render(<ConfigSection config={config} onChange={onChange} />)
+    const { rerender } = render(<Settings config={config} onChange={onChange} />)
 
     fireEvent.change(screen.getByRole('slider'), { target: { value: '30' } })
-    rerender(<ConfigSection config={{ ...config, blur: 10 }} onChange={onChange} />)
+    rerender(<Settings config={{ ...config, blur: 10 }} onChange={onChange} />)
     act(() => vi.advanceTimersByTime(150))
 
     expect(onChange).toHaveBeenCalledWith('blur', 30)
@@ -137,7 +151,7 @@ describe('ConfigSection', () => {
 
   it('saves the clock format and date toggle', () => {
     const onChange = vi.fn()
-    render(<ConfigSection config={config} onChange={onChange} />)
+    render(<Settings config={config} onChange={onChange} />)
 
     const format = screen.getByRole('radiogroup', { name: 'Clock format' })
     expect(
@@ -151,13 +165,13 @@ describe('ConfigSection', () => {
   })
 
   it('hides clock options when the clock is off', () => {
-    render(<ConfigSection config={{ ...config, showsTime: false }} onChange={vi.fn()} />)
+    render(<Settings config={{ ...config, showsTime: false }} onChange={vi.fn()} />)
     expect(screen.queryByRole('radiogroup', { name: 'Clock format' })).toBeNull()
   })
 
   it('shows the search box by default and saves the engine', () => {
     const onChange = vi.fn()
-    render(<ConfigSection config={config} onChange={onChange} />)
+    render(<Settings config={config} onChange={onChange} />)
 
     expect(screen.getByLabelText('Search box').checked).toBe(true)
     const engines = screen.getByRole('radiogroup', { name: 'Search engine' })
@@ -174,11 +188,11 @@ describe('ConfigSection', () => {
   it('previews the blur on the applied wallpaper, and only when there is one', () => {
     URL.createObjectURL = vi.fn(() => 'blob:preview')
     URL.revokeObjectURL = vi.fn()
-    const { rerender } = render(<ConfigSection config={config} onChange={vi.fn()} />)
+    const { rerender } = render(<Settings config={config} onChange={vi.fn()} />)
     expect(screen.queryByTestId('blur-preview')).toBeNull()
 
     rerender(
-      <ConfigSection
+      <Settings
         config={{ ...config, blur: 40 }}
         onChange={vi.fn()}
         preview={new Blob(['x'], { type: 'image/webp' })}
@@ -195,7 +209,7 @@ describe('ConfigSection', () => {
     const request = vi
       .spyOn(chrome.permissions, 'request')
       .mockImplementationOnce((_, callback) => callback(false))
-    render(<ConfigSection config={config} onChange={onChange} />)
+    render(<Settings config={config} onChange={onChange} />)
 
     fireEvent.click(screen.getByLabelText('Most visited sites'))
     expect(request).toHaveBeenCalledWith({ permissions: ['topSites'] }, expect.any(Function))
@@ -208,7 +222,7 @@ describe('ConfigSection', () => {
   it('turns shortcuts off without asking', () => {
     const onChange = vi.fn()
     const request = vi.spyOn(chrome.permissions, 'request')
-    render(<ConfigSection config={{ ...config, showsShortcuts: true }} onChange={onChange} />)
+    render(<Settings config={{ ...config, showsShortcuts: true }} onChange={onChange} />)
 
     fireEvent.click(screen.getByLabelText('Most visited sites'))
 
@@ -218,7 +232,7 @@ describe('ConfigSection', () => {
 
   it('saves how the wallpaper fits the screen', () => {
     const onChange = vi.fn()
-    render(<ConfigSection config={config} onChange={onChange} />)
+    render(<Settings config={config} onChange={onChange} />)
 
     const fit = screen.getByRole('radiogroup', { name: 'Wallpaper fit' })
     expect(
@@ -231,19 +245,19 @@ describe('ConfigSection', () => {
 
   it('turns the boxes off and hides the color option that needs them', () => {
     const onChange = vi.fn()
-    const { rerender } = render(<ConfigSection config={config} onChange={onChange} />)
+    const { rerender } = render(<Settings config={config} onChange={onChange} />)
 
     fireEvent.click(screen.getByLabelText('Show boxes behind the clock and weather'))
     expect(onChange).toHaveBeenCalledWith('cardBoxes', false)
 
-    rerender(<ConfigSection config={{ ...config, cardBoxes: false }} onChange={onChange} />)
+    rerender(<Settings config={{ ...config, cardBoxes: false }} onChange={onChange} />)
     expect(screen.queryByLabelText('Match clock and weather color to wallpaper')).toBeNull()
   })
 
   it('brings hidden shortcuts back', () => {
     const onChange = vi.fn()
     render(
-      <ConfigSection
+      <Settings
         config={{ ...config, showsShortcuts: true, hiddenShortcuts: ['https://a.test/'] }}
         onChange={onChange}
       />,

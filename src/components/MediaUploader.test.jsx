@@ -12,6 +12,7 @@ describe('MediaUploader', () => {
   it('mentions drag and paste next to the file picker', () => {
     render(<MediaUploader onFiles={vi.fn()} />)
     expect(screen.getByText(/paste a copied image anywhere/)).toBeTruthy()
+    expect(screen.getByLabelText('choose files')).toBeTruthy()
   })
 
   it('accepts images pasted anywhere on the page', () => {

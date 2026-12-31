@@ -1,10 +1,4 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import colors from 'tailwindcss/colors'
-import Check from '../assets/check.svg?react'
-import deleteIcon from '../assets/delete.svg'
-import downloadIcon from '../assets/download.svg'
-import ExpandDown from '../assets/expand_down.svg?react'
-import ExpandUp from '../assets/expand_up.svg?react'
 import loadingIcon from '../assets/loading.svg'
 import Input from '../components/Input'
 import MediaUploader from '../components/MediaUploader'
@@ -25,76 +19,76 @@ import {
 } from '../helper'
 import { analyzeMedia } from '../helper/media'
 import Background from '../newtab/Background'
+import { buttonClass, Card, icons } from './ui'
 import { downloadBlob, downloadName } from './utils'
 
 const UNDO_MS = 6000
 
 const MediaCard = memo(function MediaCard({ item, isApplied, onApply, onDelete }) {
+  const isVideo = item.blob?.type.startsWith('video')
+  const action =
+    'p-1.5 text-white rounded-md bg-black/40 hover:bg-black/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-white'
+
   return (
     <div
-      className={`flex flex-col overflow-hidden border rounded-lg shadow-sm transition-all ${
-        isApplied
-          ? 'ring-2 ring-blue-500 bg-blue-50 dark:bg-blue-950'
-          : 'bg-white dark:bg-gray-800 hover:shadow-md'
+      className={`relative overflow-hidden rounded-xl bg-gray-100 group aspect-video dark:bg-gray-700 ${
+        isApplied ? 'ring-2 ring-blue-600 ring-offset-2 dark:ring-offset-gray-900' : ''
       }`}
     >
-      <div className="flex flex-1 bg-gray-100 dark:bg-gray-700 aspect-video">
-        <Background
-          blob={item.thumb ?? item.blob}
-          width="100%"
-          height="100%"
-          autoPlay={false}
-          controls={true}
-          loading="lazy"
-          preload="metadata"
-        />
-      </div>
-
-      <div className="flex gap-2 p-3">
+      <Background
+        blob={item.thumb ?? item.blob}
+        width="100%"
+        height="100%"
+        autoPlay={false}
+        loading="lazy"
+        preload="metadata"
+      />
+      {isVideo && (
+        <span className="absolute flex items-center gap-1 px-1.5 py-0.5 text-xs font-medium text-white rounded top-2 left-2 bg-black/50">
+          <icons.video className="w-3.5 h-3.5" /> Video
+        </span>
+      )}
+      <div
+        className={`absolute inset-x-0 bottom-0 flex items-center gap-1.5 p-2 bg-gradient-to-t from-black/70 to-transparent transition-opacity ${
+          isApplied ? '' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'
+        }`}
+      >
         <button
-          className={`flex-1 flex items-center justify-center gap-1 px-3 py-2 text-sm font-medium border rounded transition-colors ${
-            isApplied
-              ? 'bg-green-500 text-white border-green-500'
-              : 'text-green-600 dark:text-green-300 border-green-500 hover:bg-green-50 dark:hover:bg-green-950'
+          className={`flex items-center gap-1 px-2.5 py-1 mr-auto text-xs font-semibold rounded-md ${
+            isApplied ? 'bg-blue-600 text-white' : 'bg-white text-gray-900 hover:bg-gray-100'
           }`}
           onClick={() => onApply(item)}
         >
-          <Check fill={isApplied ? 'white' : colors.green[500]} />
+          {isApplied && <icons.check className="w-3.5 h-3.5" />}
           {isApplied ? 'Applied' : 'Apply'}
         </button>
         {/^https?:\/\//.test(item.url) && (
           <a
-            className="p-2 text-blue-600 dark:text-blue-300 transition-colors border dark:border-gray-700 border-blue-500 rounded hover:bg-blue-50 dark:hover:bg-blue-950"
+            className={action}
             href={item.url}
             target="_blank"
             rel="noreferrer"
             title="Open source page"
             aria-label="Open source page"
           >
-            <svg
-              viewBox="0 0 24 24"
-              className="w-4 h-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M14 4h6v6M20 4 10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
-            </svg>
+            <icons.external />
           </a>
         )}
         <button
-          className="p-2 text-blue-600 dark:text-blue-300 transition-colors border dark:border-gray-700 border-blue-500 rounded hover:bg-blue-50 dark:hover:bg-blue-950"
+          className={action}
           onClick={() => downloadBlob(item.blob, downloadName(item))}
           title="Download"
+          aria-label="Download"
         >
-          <img className="w-4 h-4" src={downloadIcon} alt="Download" />
+          <icons.download />
         </button>
         <button
-          className="p-2 text-red-600 dark:text-red-300 transition-colors border dark:border-gray-700 border-red-500 rounded hover:bg-red-50 dark:hover:bg-red-950"
+          className={action}
           onClick={() => onDelete(item)}
           title="Delete"
+          aria-label="Delete"
         >
-          <img className="w-4 h-4" src={deleteIcon} alt="Delete" />
+          <icons.trash />
         </button>
       </div>
     </div>
@@ -108,7 +102,6 @@ const MediaSection = ({ appliedId }) => {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState(null)
   const [granted, setGranted] = useState(false)
-  const [expanded, setExpanded] = useState(true)
   const pendingDeletes = useRef(new Set())
   const deleteTimer = useRef()
 
@@ -316,8 +309,8 @@ const MediaSection = ({ appliedId }) => {
 
   if (!granted) {
     return (
-      <div className="flex flex-col items-center justify-center flex-1 gap-4 p-8 text-center bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-sm">
-        <h1 className="text-2xl font-bold text-red-500 dark:text-red-300">Permission Required</h1>
+      <div className="flex flex-col items-center justify-center gap-4 p-8 text-center bg-white border border-gray-200 rounded-xl shadow-sm dark:bg-gray-800 dark:border-gray-700">
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Permission needed</h3>
         <p className="max-w-md text-gray-600 dark:text-gray-300">
           This extension requires access to your data on all websites to retrieve media from URLs
           and save it for offline viewing.
@@ -336,10 +329,7 @@ const MediaSection = ({ appliedId }) => {
             GitHub
           </a>
         </p>
-        <button
-          className="px-6 py-3 font-semibold text-blue-600 dark:text-blue-300 transition-colors bg-white dark:bg-gray-800 border-2 border-blue-500 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950"
-          onClick={requestPermission}
-        >
+        <button className={buttonClass.primary} onClick={requestPermission}>
           Request Permission
         </button>
       </div>
@@ -347,101 +337,78 @@ const MediaSection = ({ appliedId }) => {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-bold">Background</h2>
-        <button
-          onClick={() => setExpanded(!expanded)}
-          className="p-2 transition-colors rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"
-        >
-          {expanded ? <ExpandUp fill={colors.blue[700]} /> : <ExpandDown fill={colors.blue[700]} />}
-        </button>
-      </div>
-
-      {expanded && (
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="p-4 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-sm">
-            <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 dark:text-gray-400 uppercase">
-              Upload File
-            </h3>
-            <MediaUploader onFiles={onFiles} />
+    <>
+      <Card className="grid gap-5 p-5 md:grid-cols-2">
+        <MediaUploader onFiles={onFiles} />
+        <div className="flex flex-col justify-center gap-2">
+          <label
+            htmlFor="media-url"
+            className="text-sm font-medium text-gray-900 dark:text-gray-100"
+          >
+            Add from a link
+          </label>
+          <div className="flex gap-2">
+            <Input
+              id="media-url"
+              value={url}
+              setValue={(text) => {
+                if (error) setError(null)
+                setUrl(text)
+              }}
+              placeholder="Image, video or web page URL"
+              selectOnFocus
+              onPaste={(e) => e.stopPropagation()}
+            />
+            <button className={buttonClass.primary} onClick={fetchMedia} disabled={!url}>
+              {isLoading ? <img className="w-5 h-5" src={loadingIcon} alt="Loading" /> : 'Fetch'}
+            </button>
           </div>
-
-          <div className="p-4 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-sm">
-            <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 dark:text-gray-400 uppercase">
-              Fetch from URL
-            </h3>
-            <div className="flex gap-2">
-              <Input
-                value={url}
-                setValue={(text) => {
-                  if (error) setError(null)
-                  setUrl(text)
-                }}
-                placeholder="Image, video or web page URL"
-                selectOnFocus
-                onPaste={(e) => e.stopPropagation()}
-              />
-              <button
-                className={`px-4 py-2 font-semibold border rounded transition-colors ${
-                  url
-                    ? 'border-blue-500 text-blue-600 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950'
-                    : 'border-gray-300 dark:border-gray-600 text-gray-400 dark:text-gray-500 cursor-not-allowed'
-                }`}
-                onClick={fetchMedia}
-                disabled={!url}
-              >
-                {isLoading ? <img className="w-5 h-5" src={loadingIcon} alt="Loading" /> : 'Fetch'}
-              </button>
-            </div>
-            {progress > 0 && isLoading && (
-              <div className="mt-3">
-                <ProgressBar progress={progress} />
-              </div>
-            )}
-          </div>
+          {progress > 0 && isLoading && <ProgressBar progress={progress} />}
+          <details className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+            <summary className="font-medium text-blue-600 cursor-pointer dark:text-blue-300">
+              More ways to add wallpapers
+            </summary>
+            <ul className="mt-2 space-y-1 list-disc list-inside">
+              <li>
+                Right-click any image or video on a web page and choose{' '}
+                <strong>Set as NewTab background</strong>. It's saved and applied in one step.
+              </li>
+              <li>
+                Copy an image and press <kbd>Ctrl+V</kbd> (<kbd>⌘V</kbd> on Mac) anywhere on this
+                page.
+              </li>
+              <li>Videos work too. They play muted and on a loop.</li>
+              <li>
+                Open these settings any time from the gear on the new tab or the toolbar icon.
+              </li>
+            </ul>
+          </details>
         </div>
-      )}
-
-      {expanded && (
-        <div className="p-4 text-sm text-gray-600 dark:text-gray-300 border dark:border-gray-700 border-blue-100 dark:border-blue-900 rounded-lg bg-blue-50 dark:bg-blue-950">
-          <h3 className="mb-2 font-semibold text-gray-800 dark:text-gray-100">
-            More ways to add wallpapers
-          </h3>
-          <ul className="space-y-1 list-disc list-inside">
-            <li>
-              Right-click any image or video on a web page and choose{' '}
-              <strong>Set as NewTab background</strong>. It's saved and applied in one step.
-            </li>
-            <li>
-              Copy an image and press <kbd>Ctrl+V</kbd> (<kbd>⌘V</kbd> on Mac) anywhere on this
-              page.
-            </li>
-            <li>Videos work too. They play muted and on a loop.</li>
-            <li>Open these settings any time from the gear on the new tab or the toolbar icon.</li>
-          </ul>
-        </div>
-      )}
+      </Card>
 
       {error && (
-        <p className="p-3 text-sm text-red-600 dark:text-red-300 rounded-lg bg-red-50 dark:bg-red-950">
+        <p className="p-3 text-sm text-red-700 rounded-lg bg-red-50 dark:bg-red-950 dark:text-red-300">
           {error.message}
         </p>
       )}
 
       <div>
-        <h3 className="mb-4 text-lg font-semibold text-gray-700 dark:text-gray-200">
-          {medias.length} {medias.length === 1 ? 'item' : 'items'}
+        <div className="flex items-baseline gap-2 mb-3">
+          <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
+            {medias.length} {medias.length === 1 ? 'item' : 'items'}
+          </h3>
           {librarySize > 0 && (
-            <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400">
+            <span className="text-sm text-gray-500 dark:text-gray-400">
               {bytesToMB(librarySize)} used
             </span>
           )}
-        </h3>
+        </div>
         {medias.length === 0 ? (
-          <p className="py-8 text-center text-gray-500 dark:text-gray-400">No media added yet</p>
+          <Card className="py-10 text-sm text-center text-gray-500 dark:text-gray-400">
+            No wallpapers yet. Add one above.
+          </Card>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
             {reversedMedias.map((item) => (
               <MediaCard
                 key={item.id}
@@ -454,7 +421,7 @@ const MediaSection = ({ appliedId }) => {
           </div>
         )}
       </div>
-    </div>
+    </>
   )
 }
 

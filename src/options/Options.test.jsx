@@ -4,6 +4,7 @@ import { db, settingsStorage } from '../helper'
 import Options from './Options'
 
 vi.mock('./MediaSection', () => ({ default: () => null }))
+vi.mock('./ApiKeyStatus', () => ({ default: () => null }))
 
 describe('Options', () => {
   beforeEach(() => {
@@ -32,7 +33,7 @@ describe('Options', () => {
 
     render(<Options />)
 
-    await screen.findByText('Display Settings')
+    await screen.findByRole('heading', { name: 'Wallpapers' })
     expect(screen.queryByTestId('blur-preview')).toBeNull()
     expect(get).not.toHaveBeenCalled()
   })

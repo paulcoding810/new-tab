@@ -3,8 +3,18 @@ import { db } from '../helper'
 import useSettings from '../helper/useSettings'
 import '../index.css'
 import BackupSection from './BackupSection'
-import ConfigSection from './ConfigSection'
+import LookSettings from './LookSettings'
 import MediaSection from './MediaSection'
+import { buttonClass, Section } from './ui'
+import WallpaperOptions from './WallpaperOptions'
+import WidgetSettings from './WidgetSettings'
+
+const SECTIONS = [
+  { id: 'wallpapers', label: 'Wallpapers' },
+  { id: 'widgets', label: 'Widgets' },
+  { id: 'look', label: 'Look' },
+  { id: 'backup', label: 'Backup' },
+]
 
 const useWallpaperPreview = (mediaId) => {
   const [preview, setPreview] = useState(null)
@@ -23,23 +33,112 @@ const useWallpaperPreview = (mediaId) => {
   return preview
 }
 
+// The section nearest the top of the window, for highlighting it in the menu
+const useActiveSection = () => {
+  const [active, setActive] = useState(SECTIONS[0].id)
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting)
+        if (visible.length) setActive(visible[0].target.id)
+      },
+      { rootMargin: '-80px 0px -60% 0px' },
+    )
+    SECTIONS.forEach(({ id }) => {
+      const el = document.getElementById(id)
+      if (el) observer.observe(el)
+    })
+    return () => observer.disconnect()
+  }, [])
+
+  return active
+}
+
+const Header = () => (
+  <header className="sticky top-0 z-20 border-b border-gray-200 bg-white/80 backdrop-blur dark:bg-gray-900/80 dark:border-gray-800">
+    <div className="flex items-center justify-between max-w-5xl gap-4 px-4 mx-auto h-14 sm:px-6">
+      <div className="flex items-center gap-2.5">
+        <img src="/img/logo-32.png" alt="" className="w-7 h-7" />
+        <h1 className="text-base font-semibold text-gray-900 dark:text-white">
+          New Tab <span className="font-normal text-gray-500 dark:text-gray-400">Settings</span>
+        </h1>
+      </div>
+      <button className={buttonClass.secondary} onClick={() => chrome.tabs.create({})}>
+        Open a new tab
+      </button>
+    </div>
+  </header>
+)
+
+const Nav = ({ active }) => (
+  <nav aria-label="Settings sections" className="lg:sticky lg:top-24 lg:self-start">
+    <ul className="flex gap-1 overflow-x-auto lg:flex-col">
+      {SECTIONS.map(({ id, label }) => (
+        <li key={id}>
+          <a
+            href={`#${id}`}
+            aria-current={active === id ? 'true' : undefined}
+            className={`block px-3 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-colors ${
+              active === id
+                ? 'bg-gray-200/70 text-gray-900 dark:bg-gray-800 dark:text-white'
+                : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-800'
+            }`}
+          >
+            {label}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)
+
 export const Options = () => {
   const [config, setConfig] = useSettings()
   const preview = useWallpaperPreview(config?.mediaId)
   const [libraryVersion, setLibraryVersion] = useState(0)
+  const active = useActiveSection()
 
   if (!config) return null
 
   return (
-    <main className="flex flex-col flex-1 w-full min-h-screen px-4 py-6 md:px-[10%] bg-gray-50 dark:bg-gray-900">
-      <div className="max-w-4xl mx-auto w-full space-y-8">
-        <ConfigSection config={config} onChange={setConfig} preview={preview} />
-        <hr className="border-gray-200 dark:border-gray-700" />
-        <MediaSection key={libraryVersion} appliedId={config.mediaId} />
-        <hr className="border-gray-200 dark:border-gray-700" />
-        <BackupSection onRestored={() => setLibraryVersion((version) => version + 1)} />
+    <div className="min-h-screen text-gray-900 bg-gray-50 dark:bg-gray-900 dark:text-gray-100">
+      <Header />
+      <div className="grid max-w-5xl gap-8 px-4 py-8 mx-auto sm:px-6 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-12">
+        <Nav active={active} />
+        <main className="flex flex-col min-w-0 gap-12">
+          <Section
+            id="wallpapers"
+            title="Wallpapers"
+            description="Add images and videos, then pick the one to show."
+          >
+            <WallpaperOptions config={config} onChange={setConfig} />
+            <MediaSection key={libraryVersion} appliedId={config.mediaId} />
+          </Section>
+          <Section id="widgets" title="Widgets" description="Choose what appears on the new tab.">
+            <WidgetSettings config={config} onChange={setConfig} />
+          </Section>
+          <Section id="look" title="Look" description="Fine-tune how the new tab looks.">
+            <LookSettings config={config} onChange={setConfig} preview={preview} />
+          </Section>
+          <Section id="backup" title="Backup">
+            <BackupSection onRestored={() => setLibraryVersion((version) => version + 1)} />
+          </Section>
+          <footer className="pb-4 text-xs text-gray-500 dark:text-gray-400">
+            New Tab {chrome.runtime.getManifest?.().version} ·{' '}
+            <a
+              href="https://github.com/paulcoding810/new-tab"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:underline"
+            >
+              Source on GitHub
+            </a>
+          </footer>
+        </main>
       </div>
-    </main>
+    </div>
   )
 }
 
