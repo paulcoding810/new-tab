@@ -28,6 +28,15 @@ NewTab Extension lets you personalize your browser’s new tab page by fetching 
 
 ## 🚀 Features
 
+- Your own images and videos as wallpapers, added by upload, paste, link or right-click.
+- A new wallpaper on every tab, hourly or daily, or one you pick. Next skips to another.
+- Clock, date, search box, most visited sites and weather, each optional.
+- Backup and restore of wallpapers and settings in one file.
+- Blur, tint and fit options, and a settings page with dark mode.
+
+Weather is off by default. When it's on, your location is sent to OpenWeatherMap with your own API
+key. Firefox asks for consent first. The extension collects no other data.
+
 ![New tab](https://github.com/user-attachments/assets/8d6746e8-7332-4556-b4b4-2163af41151e)
 
 ![Settings](https://github.com/user-attachments/assets/a4e3ddd4-4bc3-49f8-a586-0e384c30875d)
