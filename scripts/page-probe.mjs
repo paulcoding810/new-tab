@@ -445,7 +445,11 @@ const measureNewTab = `(() => {
     wallpaper: box(document.querySelector('img[src^="blob:"], video')),
     widgets: {
       settings: box(document.querySelector('[aria-label="Open settings"]')),
-      weather: box(textEl('p', 'Hanoi')?.parentElement),
+      // Firefox asks for location consent first, which a probe can't grant
+      weather: box(
+        (textEl('p', 'Hanoi') ??
+          textEl('p', 'Allow sharing your location with OpenWeatherMap to see the weather.'))?.parentElement,
+      ),
       clock: box(document.querySelector('h1')?.parentElement),
       search: box(document.querySelector('form[role="search"]')),
       shortcuts: box(document.querySelector('nav[aria-label="Most visited"]')),
