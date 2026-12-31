@@ -41,15 +41,15 @@ const NextWallpaperButton = ({ onClick }) => (
 )
 
 const EmptyWallpaper = () => (
-  <div className="flex flex-col items-center gap-3 p-8 text-center text-gray-600">
-    <h2 className="text-xl font-semibold text-gray-800">No wallpaper selected</h2>
+  <div className="flex flex-col items-center gap-3 p-8 text-center text-gray-600 dark:text-gray-300">
+    <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-100">No wallpaper selected</h2>
     <p className="max-w-md text-sm">
       Pick one from your library, upload your own, or right-click any image or video on the web and
       choose “Set as NewTab background”.
     </p>
     <button
       onClick={openSettings}
-      className="px-4 py-2 mt-2 font-semibold text-blue-600 border border-blue-500 rounded hover:bg-blue-50"
+      className="px-4 py-2 mt-2 font-semibold text-blue-600 border border-blue-500 rounded hover:bg-blue-50 dark:text-blue-300 dark:border-blue-400 dark:hover:bg-blue-950"
     >
       Open settings
     </button>
