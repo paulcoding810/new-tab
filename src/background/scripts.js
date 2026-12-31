@@ -12,10 +12,10 @@ function showLoading() {
   document.body.appendChild(div)
 }
 
-function showSuccess() {
+function showSuccess(message) {
   const div = document.querySelector('.newtab-progress')
   if (div) {
-    div.textContent = 'Success'
+    div.textContent = message ?? 'Success'
   }
 }
 

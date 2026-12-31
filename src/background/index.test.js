@@ -114,15 +114,22 @@ describe('background', () => {
       expect(injected()[0].target).toEqual({ tabId: 7 })
     })
 
-    it('refuses an image that is already saved', async () => {
+    it('applies an image that is already saved instead of downloading it again', async () => {
       mockFetch({ ok: true, blob: async () => image })
-      await db.add({ url: 'https://example.com/cat.png' })
+      const id = await db.add({ url: 'https://example.com/cat.png' })
       await loadBackground()
 
       await click('https://example.com/cat.png')
 
       expect(fetch).not.toHaveBeenCalled()
-      expect(injected()[1]).toMatchObject({ func: 'showError', args: ['Item already exists!'] })
+      expect(await settingsStorage.get('mediaId')).toBe(id)
+      expect(await db.getAll()).toHaveLength(1)
+      expect(injected().map((call) => call.func)).toEqual([
+        'showLoading',
+        'showSuccess',
+        'hideLoading',
+      ])
+      expect(injected()[1].args).toEqual(['Already in your library. Applied it.'])
     })
 
     it('reports HTTP errors', async () => {

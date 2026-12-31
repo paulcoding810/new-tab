@@ -1,11 +1,4 @@
-import {
-  db,
-  DELETE_MEDIA,
-  deleteMediaRecords,
-  isUrlDuplicated,
-  settingsStorage,
-  validateBlob,
-} from '../helper'
+import { db, DELETE_MEDIA, deleteMediaRecords, settingsStorage, validateBlob } from '../helper'
 import { hideLoading, showError, showLoading, showSuccess } from './scripts'
 
 chrome.runtime.onInstalled.addListener(async () => {
@@ -66,7 +59,16 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
         const url = info.srcUrl
 
         if (!url) throw new Error('No srcUrl')
-        if (await isUrlDuplicated(url)) throw new Error('Item already exists!')
+        const existing = await db.getByIndex('urlIndex', url)
+        if (existing) {
+          await settingsStorage.update({ mediaId: existing.id, rotatedAt: Date.now() })
+          chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            func: showSuccess,
+            args: ['Already in your library. Applied it.'],
+          })
+          return
+        }
 
         const response = await fetch(url)
         if (!response.ok) throw new Error(`HTTP error: ${response.status}`)
