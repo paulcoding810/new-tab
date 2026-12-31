@@ -14,6 +14,7 @@ const Toast = forwardRef((props, ref) => {
 
   // Toasts with an action get their own slot so a plain message never hides an Undo
   useImperativeHandle(ref, () => ({
+    hide,
     show: (message, options) => {
       const { duration = 3000, action } =
         typeof options === 'number' ? { duration: options } : (options ?? {})
@@ -63,6 +64,8 @@ const showToast = (message, options) => {
   }
 }
 
+const hideToast = (slot) => toastRef.current?.hide(slot)
+
 Toast.displayName = 'Toast'
 
-export { showToast, Toast, toastRef }
+export { hideToast, showToast, Toast, toastRef }

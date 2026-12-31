@@ -174,6 +174,7 @@ describe('MediaSection', () => {
 
       await waitFor(() => expect(cards()).toHaveLength(2))
       expect(screen.getByText('Applied')).toBeTruthy()
+      expect(screen.queryByText('Undo')).toBeNull()
       expect(await db.getAll()).toHaveLength(2)
     })
 
@@ -188,6 +189,22 @@ describe('MediaSection', () => {
 
       await waitFor(() => expect(cards()).toHaveLength(2))
       expect(await db.getAll()).toHaveLength(2)
+    })
+
+    it('keeps Undo while other deletes are still pending', async () => {
+      const { rerender } = renderSection(ids[0])
+      await waitFor(() => expect(cards()).toHaveLength(2))
+
+      for (const button of screen.getAllByTitle('Delete')) fireEvent.click(button)
+      rerender(
+        <>
+          <MediaSection appliedId={ids[1]} />
+          <Toast ref={toastRef} />
+        </>,
+      )
+
+      await waitFor(() => expect(cards()).toHaveLength(1))
+      expect(screen.getByText('Undo')).toBeTruthy()
     })
 
     it('undoes every delete made in a row', async () => {
@@ -253,6 +270,7 @@ describe('MediaSection', () => {
       expect(screen.getAllByRole('status').map((el) => el.textContent)).toContain(
         'Restored 1 wallpaper',
       )
+      expect(screen.queryByText('Undo')).toBeNull()
       window.dispatchEvent(new Event('pagehide'))
       expect(sendMessage).not.toHaveBeenCalled()
     })

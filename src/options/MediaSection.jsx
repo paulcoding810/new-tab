@@ -9,7 +9,7 @@ import loadingIcon from '../assets/loading.svg'
 import Input from '../components/Input'
 import MediaUploader from '../components/MediaUploader'
 import ProgressBar from '../components/ProgressBar'
-import { showToast } from '../components/Toast'
+import { hideToast, showToast } from '../components/Toast'
 import {
   contentKey,
   db,
@@ -95,11 +95,17 @@ const MediaSection = ({ appliedId }) => {
     console.error('[NewTab]:', error)
   }, [])
 
+  // Nothing is left to delete, so the Undo toast no longer applies
+  const cancelDeleteTimer = () => {
+    clearTimeout(deleteTimer.current)
+    hideToast('action')
+  }
+
   // Re-adding something that is waiting to be deleted cancels that delete
   const restoreIfPending = async (key) => {
     const existing = await db.getByIndex('urlIndex', key)
     if (!existing || !pendingDeletes.current.delete(existing.id)) return false
-    if (!pendingDeletes.current.size) clearTimeout(deleteTimer.current)
+    if (!pendingDeletes.current.size) cancelDeleteTimer()
     return true
   }
 
@@ -216,7 +222,7 @@ const MediaSection = ({ appliedId }) => {
   // Applying a wallpaper elsewhere (e.g. the context menu) keeps it from being deleted
   useEffect(() => {
     if (appliedId == null || !pendingDeletes.current.delete(appliedId)) return
-    if (!pendingDeletes.current.size) clearTimeout(deleteTimer.current)
+    if (!pendingDeletes.current.size) cancelDeleteTimer()
     fetchMedias()
     showToast('Wallpaper restored')
   }, [appliedId, fetchMedias])
