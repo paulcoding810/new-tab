@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { db } from '../helper'
 import useSettings from '../helper/useSettings'
 import '../index.css'
@@ -33,27 +33,50 @@ const useWallpaperPreview = (mediaId) => {
   return preview
 }
 
-// The section nearest the top of the window, for highlighting it in the menu
-const useActiveSection = () => {
+const HEADER_OFFSET = 120
+
+const isOnScreen = (id) => {
+  const rect = document.getElementById(id)?.getBoundingClientRect()
+  return Boolean(rect) && rect.top < window.innerHeight && rect.bottom > HEADER_OFFSET
+}
+
+// The last section whose top has scrolled under the header. At the bottom of the page the
+// last sections can't reach the top, so the one picked from the menu (or the last) wins.
+const sectionInView = (picked) => {
+  const { scrollHeight } = document.documentElement
+  if (window.innerHeight + window.scrollY >= scrollHeight - 2) {
+    return picked && isOnScreen(picked) ? picked : SECTIONS.at(-1).id
+  }
+  let current = SECTIONS[0].id
+  for (const { id } of SECTIONS) {
+    const el = document.getElementById(id)
+    if (el && el.getBoundingClientRect().top <= HEADER_OFFSET) current = id
+  }
+  return current
+}
+
+const useActiveSection = (ready) => {
   const [active, setActive] = useState(SECTIONS[0].id)
+  const picked = useRef(null)
 
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.filter((entry) => entry.isIntersecting)
-        if (visible.length) setActive(visible[0].target.id)
-      },
-      { rootMargin: '-80px 0px -60% 0px' },
-    )
-    SECTIONS.forEach(({ id }) => {
-      const el = document.getElementById(id)
-      if (el) observer.observe(el)
-    })
-    return () => observer.disconnect()
-  }, [])
+    if (!ready) return
+    const update = () => setActive(sectionInView(picked.current))
+    update()
+    window.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    return () => {
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+    }
+  }, [ready])
 
-  return active
+  const pick = (id) => {
+    picked.current = id
+    setActive(id)
+  }
+
+  return [active, pick]
 }
 
 const Header = () => (
@@ -72,7 +95,7 @@ const Header = () => (
   </header>
 )
 
-const Nav = ({ active }) => (
+const Nav = ({ active, onPick }) => (
   <nav aria-label="Settings sections" className="lg:sticky lg:top-24 lg:self-start">
     <ul className="flex gap-1 overflow-x-auto lg:flex-col">
       {SECTIONS.map(({ id, label }) => (
@@ -80,9 +103,10 @@ const Nav = ({ active }) => (
           <a
             href={`#${id}`}
             aria-current={active === id ? 'true' : undefined}
+            onClick={() => onPick(id)}
             className={`block px-3 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-colors ${
               active === id
-                ? 'bg-gray-200/70 text-gray-900 dark:bg-gray-800 dark:text-white'
+                ? 'bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300'
                 : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-400 dark:hover:text-white dark:hover:bg-gray-800'
             }`}
           >
@@ -98,7 +122,7 @@ export const Options = () => {
   const [config, setConfig] = useSettings()
   const preview = useWallpaperPreview(config?.mediaId)
   const [libraryVersion, setLibraryVersion] = useState(0)
-  const active = useActiveSection()
+  const [active, pickSection] = useActiveSection(config != null)
 
   if (!config) return null
 
@@ -106,7 +130,7 @@ export const Options = () => {
     <div className="min-h-screen text-gray-900 bg-gray-50 dark:bg-gray-900 dark:text-gray-100">
       <Header />
       <div className="grid max-w-5xl gap-8 px-4 py-8 mx-auto sm:px-6 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-12">
-        <Nav active={active} />
+        <Nav active={active} onPick={pickSection} />
         <main className="flex flex-col min-w-0 gap-12">
           <Section
             id="wallpapers"
