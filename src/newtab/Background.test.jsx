@@ -88,4 +88,38 @@ describe('Background', () => {
 
     expect(img.className).toContain('opacity-100')
   })
+
+  describe('video playback in hidden tabs', () => {
+    const video = new Blob(['v'], { type: 'video/mp4' })
+    const setVisibility = (state) => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: state })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+
+    it('pauses while the tab is hidden and resumes when it is shown', () => {
+      const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+      const play = vi
+        .spyOn(HTMLMediaElement.prototype, 'play')
+        .mockImplementation(() => Promise.resolve())
+      render(<Background blob={video} />)
+
+      setVisibility('hidden')
+      expect(pause).toHaveBeenCalledTimes(1)
+
+      setVisibility('visible')
+      expect(play).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves click-to-play previews alone', () => {
+      const play = vi
+        .spyOn(HTMLMediaElement.prototype, 'play')
+        .mockImplementation(() => Promise.resolve())
+      render(<Background blob={video} autoPlay={false} />)
+
+      setVisibility('hidden')
+      setVisibility('visible')
+
+      expect(play).not.toHaveBeenCalled()
+    })
+  })
 })

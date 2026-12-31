@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 
 const MAX_BLUR_PX = 20
 const MAX_DOWNSCALE = 4
@@ -21,6 +21,20 @@ const Background = ({ blob, blur = 0, width, height, ...props }) => {
   const objectUrl = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob])
 
   const [loadedUrl, setLoadedUrl] = useState(null)
+  const videoRef = useRef(null)
+  const autoPlay = props.autoPlay ?? true
+
+  useEffect(() => {
+    if (!autoPlay) return
+    const onVisibilityChange = () => {
+      const video = videoRef.current
+      if (!video) return
+      if (document.visibilityState === 'hidden') video.pause()
+      else video.play()?.catch(() => {})
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+  }, [autoPlay])
 
   useEffect(() => () => objectUrl && URL.revokeObjectURL(objectUrl), [objectUrl])
 
@@ -49,7 +63,8 @@ const Background = ({ blob, blur = 0, width, height, ...props }) => {
         className={`object-cover w-full h-full ${fade}`}
         src={objectUrl}
         onLoadedData={onLoad}
-        autoPlay={props.autoPlay ?? true}
+        ref={videoRef}
+        autoPlay={autoPlay}
         controls={props.controls ?? false}
         preload={props.preload}
         loop
