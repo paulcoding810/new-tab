@@ -213,6 +213,14 @@ const MediaSection = ({ appliedId }) => {
     }
   }, [])
 
+  // Applying a wallpaper elsewhere (e.g. the context menu) keeps it from being deleted
+  useEffect(() => {
+    if (appliedId == null || !pendingDeletes.current.delete(appliedId)) return
+    if (!pendingDeletes.current.size) clearTimeout(deleteTimer.current)
+    fetchMedias()
+    showToast('Wallpaper restored')
+  }, [appliedId, fetchMedias])
+
   const applyMedia = useCallback(
     (newMedia) => {
       settingsStorage

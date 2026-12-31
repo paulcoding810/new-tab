@@ -157,6 +157,26 @@ describe('MediaSection', () => {
       expect(await settingsStorage.get('mediaId')).toBeNull()
     })
 
+    it('cancels the delete when the wallpaper is applied from elsewhere', async () => {
+      const { rerender } = renderSection(ids[0])
+      await waitFor(() => expect(cards()).toHaveLength(2))
+
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      fireEvent.click(screen.getAllByTitle('Delete')[0])
+      rerender(
+        <>
+          <MediaSection appliedId={ids[1]} />
+          <Toast ref={toastRef} />
+        </>,
+      )
+      act(() => vi.advanceTimersByTime(UNDO_MS))
+      vi.useRealTimers()
+
+      await waitFor(() => expect(cards()).toHaveLength(2))
+      expect(screen.getByText('Applied')).toBeTruthy()
+      expect(await db.getAll()).toHaveLength(2)
+    })
+
     it('keeps Undo when another action shows a toast during the window', async () => {
       renderSection(ids[0])
       await waitFor(() => expect(cards()).toHaveLength(2))
