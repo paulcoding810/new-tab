@@ -59,6 +59,15 @@ const EmptyWallpaper = () => (
   </div>
 )
 
+const cardStyle = ({ boxed, color }) => {
+  if (!boxed) return { className: 'text-white [text-shadow:0_1px_8px_rgba(0,0,0,0.7)]' }
+  if (!color) return { className: 'shadow-md backdrop-blur-md bg-black/30 text-white' }
+  return {
+    className: `shadow-md backdrop-blur-md ${isLightColor(color) ? 'text-gray-900' : 'text-white'}`,
+    style: { backgroundColor: `${color}8c` },
+  }
+}
+
 export const NewTab = () => {
   const [config] = useSettings()
   const [media, setMedia] = useState(null)
@@ -113,13 +122,10 @@ export const NewTab = () => {
 
   if (!config) return null
 
-  const color = config.tintCards !== false ? media?.color : null
-  const card = color
-    ? {
-        className: `backdrop-blur-md ${isLightColor(color) ? 'text-gray-900' : 'text-white'}`,
-        style: { backgroundColor: `${color}8c` },
-      }
-    : { className: 'backdrop-blur-md bg-black/30 text-white' }
+  const card = cardStyle({
+    boxed: config.cardBoxes !== false,
+    color: config.tintCards !== false ? media?.color : null,
+  })
 
   return (
     <div className="fixed inset-0 flex flex-col w-screen h-screen">

@@ -40,7 +40,7 @@ const Time = ({ hour12 = false, showsDate = false, className = '', style }) => {
 
   return (
     <div
-      className={`flex flex-col items-center self-center justify-center p-3 rounded-lg shadow-md transition-colors ${className}`}
+      className={`flex flex-col items-center self-center justify-center p-3 rounded-lg transition-colors ${className}`}
       style={style}
     >
       <h1 className="text-center">

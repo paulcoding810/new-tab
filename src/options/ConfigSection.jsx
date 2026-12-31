@@ -229,10 +229,17 @@ const ConfigSection = ({ config, onChange, preview }) => {
           Effects
         </h3>
         <Toggle
-          label="Match clock and weather color to wallpaper"
-          checked={config.tintCards !== false}
-          onChange={(checked) => onChange('tintCards', checked)}
+          label="Show boxes behind the clock and weather"
+          checked={config.cardBoxes !== false}
+          onChange={(checked) => onChange('cardBoxes', checked)}
         />
+        {config.cardBoxes !== false && (
+          <Toggle
+            label="Match clock and weather color to wallpaper"
+            checked={config.tintCards !== false}
+            onChange={(checked) => onChange('tintCards', checked)}
+          />
+        )}
         <div className="pt-2 space-y-3">
           <div className="flex items-center justify-between">
             <label className="text-gray-700">Background Blur</label>

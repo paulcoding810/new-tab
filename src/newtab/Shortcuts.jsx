@@ -39,7 +39,7 @@ const Shortcuts = ({ className = '', style }) => {
             key={site.url}
             href={site.url}
             title={site.title || host}
-            className={`flex flex-col items-center w-20 gap-1 p-2 text-xs rounded-lg shadow-md transition-transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${className}`}
+            className={`flex flex-col items-center w-20 gap-1 p-2 text-xs rounded-lg transition-transform hover:-translate-y-0.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${className}`}
             style={style}
           >
             <span

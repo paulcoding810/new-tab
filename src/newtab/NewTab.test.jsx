@@ -164,6 +164,18 @@ describe('NewTab', () => {
     await waitFor(() => expect(screen.queryByRole('searchbox')).toBeNull())
   })
 
+  it('drops the boxes for plain shadowed text when asked', async () => {
+    const mediaId = addRecord({ blob: image, url: 'a', color: '#fde68a' })
+    await settingsStorage.setValue({ ...settings, mediaId, cardBoxes: false })
+
+    const { container } = render(<NewTab />)
+
+    await waitFor(() => expect(card(container).className).toContain('text-shadow'))
+    expect(card(container).className).toContain('text-white')
+    expect(card(container).className).not.toMatch(/shadow-md|bg-black|backdrop-blur/)
+    expect(card(container).style.backgroundColor).toBe('')
+  })
+
   describe('next wallpaper button', () => {
     beforeEach(() => vi.spyOn(db, 'getAllKeys').mockImplementation(async () => [...records.keys()]))
 

@@ -70,7 +70,7 @@ function Weather({ apiKey, unit, coords, className = '', style }) {
     }
   }, [hasCoords, latitude, longitude, apiKey, unit, visits])
 
-  const cardClass = `flex flex-col justify-center p-3 transition-all duration-500 ease-in-out transform rounded-lg shadow-md ${className}`
+  const cardClass = `flex flex-col justify-center p-3 transition-all duration-500 ease-in-out transform rounded-lg ${className}`
   const message = !apiKey ? 'Add an OpenWeatherMap API key to see the weather.' : error
 
   if (message) {

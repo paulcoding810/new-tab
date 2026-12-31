@@ -228,4 +228,15 @@ describe('ConfigSection', () => {
 
     expect(onChange).toHaveBeenCalledWith('wallpaperFit', 'contain')
   })
+
+  it('turns the boxes off and hides the color option that needs them', () => {
+    const onChange = vi.fn()
+    const { rerender } = render(<ConfigSection config={config} onChange={onChange} />)
+
+    fireEvent.click(screen.getByLabelText('Show boxes behind the clock and weather'))
+    expect(onChange).toHaveBeenCalledWith('cardBoxes', false)
+
+    rerender(<ConfigSection config={{ ...config, cardBoxes: false }} onChange={onChange} />)
+    expect(screen.queryByLabelText('Match clock and weather color to wallpaper')).toBeNull()
+  })
 })
