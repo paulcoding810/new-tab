@@ -11,6 +11,7 @@ const { values: args } = parseArgs({
     width: { type: 'string', default: '1280' },
     height: { type: 'string', default: '800' },
     empty: { type: 'boolean', default: false },
+    dark: { type: 'boolean', default: false },
     headed: { type: 'boolean', default: false },
     ext: { type: 'string' },
     out: { type: 'string', default: 'qa/pages' },
@@ -26,6 +27,7 @@ if (args.help) {
   --width N     viewport width (default 1280)
   --height N    viewport height (default 800)
   --empty       seed no wallpaper, to check the "No wallpaper selected" state
+  --dark        render with the dark color scheme
   --headed      show the browser window instead of running headless
   --ext DIR     unpacked extension (default build/chrome or build/firefox)
   --out DIR     where screenshots go (default qa/pages)
@@ -216,6 +218,13 @@ async function chromeDriver(ext) {
           },
           { sessionId },
         )
+        if (args.dark) {
+          await send(
+            'Emulation.setEmulatedMedia',
+            { features: [{ name: 'prefers-color-scheme', value: 'dark' }] },
+            { sessionId },
+          )
+        }
         await sleep(1500)
         return {
           evaluate: (expression) => evaluate(sessionId, expression),
@@ -244,6 +253,7 @@ async function firefoxDriver(ext) {
     'browser.aboutwelcome.enabled': false,
     'browser.startup.homepage_override.mstone': 'ignore',
     'datareporting.policy.dataSubmissionEnabled': false,
+    ...(args.dark && { 'layout.css.prefers-color-scheme.content-override': 0 }),
   }
   writeFileSync(
     join(profile, 'user.js'),
@@ -411,7 +421,21 @@ const measureNewTab = `(() => {
     })
   }
   const textEl = (tag, text) => [...document.querySelectorAll(tag)].find((el) => el.textContent === text)
+  const luminance = (color) => {
+    const [r, g, b] = color.match(/[\\d.]+/g).slice(0, 3).map((v) => {
+      const c = v / 255
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const contrast = (el) => {
+    if (!el) return null
+    const [a, b] = [getComputedStyle(el).color, getComputedStyle(document.documentElement).backgroundColor].map(luminance)
+    return Math.round(((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)) * 10) / 10
+  }
+  const emptyHeading = textEl('h2', 'No wallpaper selected')
   return JSON.stringify({
+    emptyStateContrast: contrast(emptyHeading),
     window: { width: innerWidth, height: innerHeight },
     page: { scrollWidth: document.documentElement.scrollWidth, scrollHeight: document.documentElement.scrollHeight },
     wallpaper: box(document.querySelector('img[src^="blob:"], video')),
@@ -444,6 +468,8 @@ function checkNewTab(metrics) {
     if (!metrics.widgets[name]) problems.push(`${name} is missing`)
   }
   if (!args.empty && !metrics.wallpaper) problems.push('wallpaper is missing')
+  if (metrics.emptyStateContrast != null && metrics.emptyStateContrast < 4.5)
+    problems.push(`empty state text contrast is ${metrics.emptyStateContrast}:1, below 4.5:1`)
   if (metrics.wallpaper && (metrics.wallpaper.right < width || metrics.wallpaper.bottom < height))
     problems.push(`wallpaper covers only ${metrics.wallpaper.right}x${metrics.wallpaper.bottom}`)
 
