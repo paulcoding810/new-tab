@@ -58,13 +58,17 @@ describe('background', () => {
   })
 
   describe('on install', () => {
-    it('seeds the default wallpaper and settings', async () => {
+    it('seeds the default wallpapers, applies the sunset and sets defaults', async () => {
       mockFetch({ ok: true, blob: async () => image })
       await loadBackground()
 
       await chrome.runtime.onInstalled.dispatch({ reason: 'install' })
 
-      expect(fetch).toHaveBeenCalledWith('chrome-extension://test-id/img/cat.jpeg')
+      const wallpapers = ['dunes', 'ocean', 'forest', 'aurora', 'sunset'].map(
+        (name) => `chrome-extension://test-id/img/wallpapers/${name}.svg`,
+      )
+      expect(fetch.mock.calls.map(([url]) => url)).toEqual(wallpapers)
+      expect((await db.getAll()).map((record) => record.url)).toEqual(wallpapers)
       const settings = await settingsStorage.get()
       expect(settings).toMatchObject({
         initialized: true,
@@ -73,7 +77,7 @@ describe('background', () => {
         showsWeather: false,
         weatherUnit: 'C',
       })
-      expect((await db.get(settings.mediaId)).url).toBe('chrome-extension://test-id/img/cat.jpeg')
+      expect((await db.get(settings.mediaId)).url).toBe(wallpapers.at(-1))
     })
 
     it('keeps existing settings on update', async () => {

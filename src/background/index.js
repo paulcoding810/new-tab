@@ -1,6 +1,9 @@
 import { db, DELETE_MEDIA, deleteMediaRecords, settingsStorage, validateBlob } from '../helper'
 import { hideLoading, showError, showLoading, showSuccess } from './scripts'
 
+// The library lists the newest first, so the applied one goes last
+const DEFAULT_WALLPAPERS = ['dunes', 'ocean', 'forest', 'aurora', 'sunset']
+
 chrome.runtime.onInstalled.addListener(async () => {
   console.log('background has been installed')
   const initialized = await settingsStorage.get('initialized')
@@ -8,10 +11,13 @@ chrome.runtime.onInstalled.addListener(async () => {
     return
   }
 
-  const url = chrome.runtime.getURL('img/cat.jpeg')
   try {
-    const blob = await (await fetch(url)).blob()
-    const id = await db.add({ blob, url })
+    let id
+    for (const name of DEFAULT_WALLPAPERS) {
+      const url = chrome.runtime.getURL(`img/wallpapers/${name}.svg`)
+      const blob = await (await fetch(url)).blob()
+      id = await db.add({ blob, url })
+    }
 
     // init settingsStorage with default values
     await settingsStorage.setValue({

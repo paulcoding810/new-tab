@@ -37,7 +37,7 @@ export default defineManifest({
         'img/logo-32.png',
         'img/logo-48.png',
         'img/logo-128.png',
-        'img/cat.jpeg',
+        'img/wallpapers/*.svg',
       ],
       matches: [],
     },
