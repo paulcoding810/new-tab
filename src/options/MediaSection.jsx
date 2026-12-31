@@ -1,4 +1,13 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  forwardRef,
+  memo,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import loadingIcon from '../assets/loading.svg'
 import Input from '../components/Input'
 import MediaUploader from '../components/MediaUploader'
@@ -96,7 +105,7 @@ const MediaCard = memo(function MediaCard({ item, isApplied, onApply, onDelete }
   )
 })
 
-const MediaSection = ({ appliedId }) => {
+const MediaSection = forwardRef(function MediaSection({ appliedId }, ref) {
   const [medias, setMedias] = useState([])
   const [url, setUrl] = useState('')
   const [progress, setProgress] = useState(0)
@@ -246,6 +255,19 @@ const MediaSection = ({ appliedId }) => {
       flush()
     }
   }, [])
+
+  // A restore would skip these as already in the library, then the remount would delete them
+  useImperativeHandle(
+    ref,
+    () => ({
+      commitPendingDeletes: async () => {
+        if (!pendingDeletes.current.size) return
+        cancelDeleteTimer()
+        await commitDeletes()
+      },
+    }),
+    [commitDeletes],
+  )
 
   // Applying a wallpaper elsewhere (e.g. the context menu) keeps it from being deleted
   useEffect(() => {
@@ -436,6 +458,6 @@ const MediaSection = ({ appliedId }) => {
       </div>
     </>
   )
-}
+})
 
 export default MediaSection

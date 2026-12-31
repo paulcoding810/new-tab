@@ -8,7 +8,7 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
 
 const today = () => new Date().toISOString().slice(0, 10)
 
-const BackupSection = ({ onRestored }) => {
+const BackupSection = ({ beforeRestore, onRestored }) => {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const fileInput = useRef(null)
@@ -33,7 +33,7 @@ const BackupSection = ({ onRestored }) => {
 
   const importBackup = (file) =>
     run(async () => {
-      const { added, skipped } = await restoreBackup(file)
+      const { added, skipped } = await restoreBackup(file, { beforeAdding: beforeRestore })
       onRestored?.()
       showToast(
         skipped

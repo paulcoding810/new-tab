@@ -81,6 +81,18 @@ describe('backup', () => {
     expect(await settingsStorage.get('mediaId')).toBe(id)
   })
 
+  it('lets pending deletes land first so the backup brings those wallpapers back', async () => {
+    const id = seed({ url: 'https://img.test/a.jpg', blob: new Blob(['a'], { type: 'image/png' }) })
+    const backup = await createBackup()
+
+    const result = await restoreBackup(new File([backup], 'b'), {
+      beforeAdding: async () => records.delete(id),
+    })
+
+    expect(result).toEqual({ added: 1, skipped: 0 })
+    expect([...records.values()].map((record) => record.url)).toEqual(['https://img.test/a.jpg'])
+  })
+
   it('handles non-ASCII text in settings and URLs', async () => {
     seed({ url: 'https://img.test/phở.jpg', blob: new Blob(['a'], { type: 'image/png' }) })
     await settingsStorage.setValue({ coords: { name: 'Hà Nội, VN', latitude: 1, longitude: 2 } })
@@ -105,9 +117,12 @@ describe('backup', () => {
     const backup = await createBackup()
     records.clear()
 
-    await expect(restoreBackup(new File([backup.slice(0, backup.size - 3)], 'b'))).rejects.toThrow(
-      'This backup is incomplete.',
-    )
+    const beforeAdding = vi.fn()
+
+    await expect(
+      restoreBackup(new File([backup.slice(0, backup.size - 3)], 'b'), { beforeAdding }),
+    ).rejects.toThrow('This backup is incomplete.')
     expect(records.size).toBe(0)
+    expect(beforeAdding).not.toHaveBeenCalled()
   })
 })

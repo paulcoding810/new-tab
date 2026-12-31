@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Toast, toastRef } from '../components/Toast'
 import { db, settingsStorage } from '../helper'
@@ -262,6 +263,23 @@ describe('MediaSection', () => {
 
       await waitFor(() => expect(cards()).toHaveLength(2))
       expect(await db.getAll()).toHaveLength(2)
+    })
+
+    it('deletes pending wallpapers right away and drops Undo before a restore', async () => {
+      const library = createRef()
+      render(
+        <>
+          <MediaSection ref={library} appliedId={ids[0]} />
+          <Toast ref={toastRef} />
+        </>,
+      )
+      await waitFor(() => expect(cards()).toHaveLength(2))
+
+      fireEvent.click(screen.getAllByTitle('Delete')[0])
+      await act(() => library.current.commitPendingDeletes())
+
+      expect((await db.getAll()).map((record) => record.id)).toEqual([ids[0]])
+      expect(screen.queryByText('Undo')).toBeNull()
     })
 
     it('hands pending deletes to the background when the page is hidden', async () => {

@@ -38,13 +38,14 @@ describe('BackupSection', () => {
   it('restores a chosen file, refreshes the library and reports what happened', async () => {
     const restore = vi.spyOn(backup, 'restoreBackup').mockResolvedValue({ added: 3, skipped: 1 })
     const onRestored = vi.fn()
-    renderSection({ onRestored })
+    const beforeRestore = vi.fn()
+    renderSection({ beforeRestore, onRestored })
     const file = new File(['x'], 'b.newtab-backup')
 
     chooseFile(file)
 
     await waitFor(() => expect(onRestored).toHaveBeenCalled())
-    expect(restore).toHaveBeenCalledWith(file)
+    expect(restore).toHaveBeenCalledWith(file, { beforeAdding: beforeRestore })
     expect(screen.getByRole('status').textContent).toBe(
       'Restored 3 wallpapers and settings. Skipped 1 already in your library.',
     )

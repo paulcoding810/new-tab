@@ -46,11 +46,12 @@ async function readHeader(file) {
 }
 
 // Adds the backup's wallpapers that aren't in the library yet and restores its settings
-export async function restoreBackup(file) {
+export async function restoreBackup(file, { beforeAdding } = {}) {
   const { header, offset: filesStart } = await readHeader(file)
   const media = header.media ?? []
   const size = media.reduce((sum, entry) => sum + entry.blob.size + (entry.thumb?.size ?? 0), 0)
   if (filesStart + size > file.size) throw new Error('This backup is incomplete.')
+  await beforeAdding?.()
   let offset = filesStart
   const take = ({ type, size }) => {
     const blob = file.slice(offset, offset + size, type)

@@ -122,6 +122,7 @@ export const Options = () => {
   const [config, setConfig] = useSettings()
   const preview = useWallpaperPreview(config?.mediaId)
   const [libraryVersion, setLibraryVersion] = useState(0)
+  const library = useRef(null)
   const [active, pickSection] = useActiveSection(config != null)
 
   if (!config) return null
@@ -138,7 +139,7 @@ export const Options = () => {
             description="Add images and videos, then pick the one to show."
           >
             <WallpaperOptions config={config} onChange={setConfig} />
-            <MediaSection key={libraryVersion} appliedId={config.mediaId} />
+            <MediaSection ref={library} key={libraryVersion} appliedId={config.mediaId} />
           </Section>
           <Section id="widgets" title="Widgets" description="Choose what appears on the new tab.">
             <WidgetSettings config={config} onChange={setConfig} />
@@ -147,7 +148,10 @@ export const Options = () => {
             <LookSettings config={config} onChange={setConfig} preview={preview} />
           </Section>
           <Section id="backup" title="Backup">
-            <BackupSection onRestored={() => setLibraryVersion((version) => version + 1)} />
+            <BackupSection
+              beforeRestore={() => library.current?.commitPendingDeletes()}
+              onRestored={() => setLibraryVersion((version) => version + 1)}
+            />
           </Section>
           <footer className="pb-4 text-xs text-gray-500 dark:text-gray-400">
             New Tab {chrome.runtime.getManifest?.().version} ·{' '}
