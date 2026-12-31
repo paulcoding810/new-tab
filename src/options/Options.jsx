@@ -29,7 +29,7 @@ export const Options = () => {
   if (!config) return null
 
   return (
-    <main className="flex flex-col flex-1 w-screen h-screen px-4 py-6 md:px-[10%] bg-gray-50 dark:bg-gray-900">
+    <main className="flex flex-col flex-1 w-full min-h-screen px-4 py-6 md:px-[10%] bg-gray-50 dark:bg-gray-900">
       <div className="max-w-4xl mx-auto w-full space-y-8">
         <ConfigSection config={config} onChange={setConfig} preview={preview} />
         <hr className="border-gray-200 dark:border-gray-700" />
