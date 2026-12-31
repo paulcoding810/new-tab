@@ -59,6 +59,26 @@ const MediaCard = memo(function MediaCard({ item, isApplied, onApply, onDelete }
           <Check fill={isApplied ? 'white' : colors.green[500]} />
           {isApplied ? 'Applied' : 'Apply'}
         </button>
+        {/^https?:\/\//.test(item.url) && (
+          <a
+            className="p-2 text-blue-600 transition-colors border border-blue-500 rounded hover:bg-blue-50"
+            href={item.url}
+            target="_blank"
+            rel="noreferrer"
+            title="Open source page"
+            aria-label="Open source page"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M14 4h6v6M20 4 10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+            </svg>
+          </a>
+        )}
         <button
           className="p-2 text-blue-600 transition-colors border border-blue-500 rounded hover:bg-blue-50"
           onClick={() => downloadBlob(item.blob, downloadName(item))}

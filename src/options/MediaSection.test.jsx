@@ -51,6 +51,19 @@ describe('MediaSection', () => {
     expect(screen.queryByText('Applied')).toBeNull()
   })
 
+  it('links web wallpapers to their source but not uploaded files', async () => {
+    await db.add({ url: 'file://sha256-abc' })
+    renderSection(ids[0])
+    await waitFor(() => expect(cards()).toHaveLength(3))
+
+    const links = screen.getAllByRole('link', { name: 'Open source page' })
+    expect(links.map((a) => a.getAttribute('href')).sort()).toEqual([
+      'https://a.test/1.png',
+      'https://a.test/2.png',
+    ])
+    expect(links[0].getAttribute('target')).toBe('_blank')
+  })
+
   it('explains the other ways to add wallpapers', async () => {
     renderSection(ids[0])
     await waitFor(() => expect(cards()).toHaveLength(2))
