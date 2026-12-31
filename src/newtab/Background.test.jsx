@@ -1,4 +1,4 @@
-import { render } from '@testing-library/react'
+import { fireEvent, render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Background from './Background'
 
@@ -77,5 +77,15 @@ describe('Background', () => {
     expect(style.width).toBe('25%')
     expect(style.height).toBe('25%')
     expect(style.transform).toBe('scale(4)')
+  })
+
+  it('fades the image in once it has loaded', () => {
+    const { container } = render(<Background blob={new Blob(['x'], { type: 'image/png' })} />)
+    const img = container.querySelector('img')
+    expect(img.className).toContain('opacity-0')
+
+    fireEvent.load(img)
+
+    expect(img.className).toContain('opacity-100')
   })
 })

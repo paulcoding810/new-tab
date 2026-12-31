@@ -185,7 +185,7 @@ describe('NewTab', () => {
       const second = addRecord({ blob: image, url: 'b', color: '#ffffff' })
       vi.spyOn(Math, 'random').mockReturnValue(0)
       await settingsStorage.setValue({ ...settings, mediaId: first, rotation: 'tab' })
-            const { container } = render(<NewTab />)
+      const { container } = render(<NewTab />)
       await waitFor(() => expect(card(container).className).toContain('text-white'))
 
       fireEvent.click(screen.getByRole('button', { name: 'Next wallpaper' }))
@@ -216,6 +216,37 @@ describe('NewTab', () => {
       render(<NewTab />)
       await screen.findByRole('button', { name: 'Open settings' })
       expect(screen.queryByRole('button', { name: 'Next wallpaper' })).toBeNull()
+    })
+  })
+
+  describe('page color', () => {
+    it('remembers the wallpaper color for the next tab', async () => {
+      const mediaId = addRecord({ blob: image, url: 'a', color: '#1e3a8a' })
+      await settingsStorage.setValue({ ...settings, mediaId })
+      render(<NewTab />)
+
+      await waitFor(() => expect(localStorage.getItem('pageColor')).toBe('#1e3a8a'))
+      expect(document.documentElement.style.backgroundColor).toBe('rgb(30, 58, 138)')
+    })
+
+    it('forgets it when there is no wallpaper to show', async () => {
+      localStorage.setItem('pageColor', '#1e3a8a')
+      await settingsStorage.setValue({ ...settings, mediaId: null })
+      render(<NewTab />)
+
+      await screen.findByText('No wallpaper selected')
+      await waitFor(() => expect(localStorage.getItem('pageColor')).toBeNull())
+      expect(document.documentElement.style.backgroundColor).toBe('')
+    })
+
+    it('keeps the remembered color while the wallpaper is still loading', async () => {
+      localStorage.setItem('pageColor', '#1e3a8a')
+      vi.mocked(db.get).mockImplementation(() => new Promise(() => {}))
+      await settingsStorage.setValue({ ...settings, mediaId: 1 })
+      render(<NewTab />)
+
+      await screen.findByRole('button', { name: 'Open settings' })
+      expect(localStorage.getItem('pageColor')).toBe('#1e3a8a')
     })
   })
 })

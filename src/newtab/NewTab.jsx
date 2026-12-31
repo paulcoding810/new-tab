@@ -5,6 +5,7 @@ import { analyzeMedia, isLightColor } from '../helper/media'
 import useSettings from '../helper/useSettings'
 import '../index.css'
 import Background from './Background'
+import { rememberPageColor } from './pageColor'
 import SearchBox from './SearchBox'
 import Time from './Time'
 import useWallpaperId, { nextWallpaper } from './useWallpaperId'
@@ -99,6 +100,13 @@ export const NewTab = () => {
       cancelled = true
     }
   }, [wallpaperId])
+
+  const wallpaperColor = config?.showsWallpaper && !missing ? media?.color : null
+  const settled = config != null && (!config.showsWallpaper || missing || media != null)
+
+  useEffect(() => {
+    if (settled) rememberPageColor(wallpaperColor)
+  }, [settled, wallpaperColor])
 
   if (!config) return null
 
