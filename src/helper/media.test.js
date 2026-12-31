@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { analyzeMedia, dominantColor, isLightColor } from './media'
 
 const pixels = (...colors) => ({ data: Uint8ClampedArray.from(colors.flat()) })
@@ -45,5 +45,49 @@ describe('analyzeMedia', () => {
 
   it('skips missing blobs', async () => {
     expect(await analyzeMedia(undefined)).toEqual({ color: null, thumb: null })
+  })
+
+  describe('SVG', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      delete URL.createObjectURL
+      delete URL.revokeObjectURL
+    })
+
+    it('draws it through an image, since createImageBitmap cannot decode SVG', async () => {
+      const drawn = []
+      class FakeCanvas {
+        constructor(width, height) {
+          Object.assign(this, { width, height })
+        }
+        getContext() {
+          return {
+            drawImage: (source, x, y, width, height) => drawn.push({ source, width, height }),
+            getImageData: () => ({ data: new Uint8ClampedArray([14, 165, 233, 255]) }),
+          }
+        }
+        convertToBlob = async () => new Blob(['thumb'], { type: 'image/webp' })
+      }
+      const image = { naturalWidth: 1600, naturalHeight: 900, decode: async () => {} }
+      const createImageBitmap = vi.fn(async (source) => ({ ...source, close: () => {} }))
+      vi.stubGlobal('OffscreenCanvas', FakeCanvas)
+      vi.stubGlobal(
+        'Image',
+        vi.fn(() => image),
+      )
+      vi.stubGlobal('createImageBitmap', createImageBitmap)
+      URL.createObjectURL = () => 'blob:svg'
+      const revoke = (URL.revokeObjectURL = vi.fn())
+      const svg = new Blob(['<svg/>'], { type: 'image/svg+xml' })
+
+      const result = await analyzeMedia(svg)
+
+      expect(image.src).toBe('blob:svg')
+      expect(drawn[0]).toEqual({ source: image, width: 480, height: 270 })
+      expect(createImageBitmap).not.toHaveBeenCalledWith(svg, expect.anything())
+      expect(result.color).toBe('#0ea5e9')
+      expect(result.thumb.type).toBe('image/webp')
+      expect(revoke).toHaveBeenCalledWith('blob:svg')
+    })
   })
 })

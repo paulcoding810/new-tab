@@ -33,14 +33,34 @@ const drawScaled = (bitmap, width) => {
   return canvas
 }
 
+// createImageBitmap can't decode SVG, but an <img> can
+async function decodeSvg(blob) {
+  const url = URL.createObjectURL(blob)
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const height = img.naturalWidth
+      ? Math.max(1, Math.round((img.naturalHeight * THUMB_WIDTH) / img.naturalWidth))
+      : Math.round((THUMB_WIDTH * 9) / 16)
+    const canvas = new OffscreenCanvas(THUMB_WIDTH, height)
+    canvas.getContext('2d').drawImage(img, 0, 0, THUMB_WIDTH, height)
+    return await createImageBitmap(canvas)
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
+const decode = (blob) =>
+  blob.type === 'image/svg+xml'
+    ? decodeSvg(blob)
+    : createImageBitmap(blob, { resizeWidth: THUMB_WIDTH, resizeQuality: 'medium' })
+
 // Returns { color, thumb } for images; nulls for anything else
 export async function analyzeMedia(blob) {
   if (!blob?.type.startsWith('image')) return { color: null, thumb: null }
 
-  const bitmap = await createImageBitmap(blob, {
-    resizeWidth: THUMB_WIDTH,
-    resizeQuality: 'medium',
-  })
+  const bitmap = await decode(blob)
   try {
     const thumb = await drawScaled(bitmap, THUMB_WIDTH).convertToBlob({
       type: 'image/webp',
