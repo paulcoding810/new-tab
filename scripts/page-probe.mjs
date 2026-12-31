@@ -12,6 +12,7 @@ const { values: args } = parseArgs({
     height: { type: 'string', default: '800' },
     empty: { type: 'boolean', default: false },
     dark: { type: 'boolean', default: false },
+    settings: { type: 'string', default: '{}' },
     headed: { type: 'boolean', default: false },
     ext: { type: 'string' },
     out: { type: 'string', default: 'qa/pages' },
@@ -28,6 +29,7 @@ if (args.help) {
   --height N    viewport height (default 800)
   --empty       seed no wallpaper, to check the "No wallpaper selected" state
   --dark        render with the dark color scheme
+  --settings J  extra settings as JSON, e.g. '{"cardBoxes":false}'
   --headed      show the browser window instead of running headless
   --ext DIR     unpacked extension (default build/chrome or build/firefox)
   --out DIR     where screenshots go (default qa/pages)
@@ -401,6 +403,7 @@ const seed = `(async () => {
     weatherApiKey: 'probe-key',
     weatherUnit: 'C',
     coords: ${JSON.stringify(coords)},
+    ...${JSON.stringify(JSON.parse(args.settings))},
   })
   await api.storage.local.set({
     weather: { params: ${JSON.stringify(weatherParams)}, data: ${JSON.stringify(weather)}, fetchedAt: Date.now() },
