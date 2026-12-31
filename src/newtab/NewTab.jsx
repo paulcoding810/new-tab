@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { showToast } from '../components/Toast'
-import { db } from '../helper'
+import { db, settingsStorage } from '../helper'
 import { analyzeMedia, isLightColor } from '../helper/media'
 import useSettings from '../helper/useSettings'
 import '../index.css'
@@ -149,7 +149,17 @@ export const NewTab = () => {
 
       <main className="flex flex-col items-center justify-center flex-1 gap-6 pb-[12vh]">
         {config.showsSearch !== false && <SearchBox engine={config.searchEngine} />}
-        {config.showsShortcuts && <Shortcuts {...card} />}
+        {config.showsShortcuts && (
+          <Shortcuts
+            {...card}
+            hidden={config.hiddenShortcuts}
+            onHide={(url) =>
+              settingsStorage.update({
+                hiddenShortcuts: [...(config.hiddenShortcuts ?? []), url],
+              })
+            }
+          />
+        )}
         {config.showsWallpaper && missing && <EmptyWallpaper />}
       </main>
 

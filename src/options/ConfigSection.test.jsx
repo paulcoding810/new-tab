@@ -239,4 +239,19 @@ describe('ConfigSection', () => {
     rerender(<ConfigSection config={{ ...config, cardBoxes: false }} onChange={onChange} />)
     expect(screen.queryByLabelText('Match clock and weather color to wallpaper')).toBeNull()
   })
+
+  it('brings hidden shortcuts back', () => {
+    const onChange = vi.fn()
+    render(
+      <ConfigSection
+        config={{ ...config, showsShortcuts: true, hiddenShortcuts: ['https://a.test/'] }}
+        onChange={onChange}
+      />,
+    )
+
+    expect(screen.getByText('1 most visited site is hidden')).toBeTruthy()
+    fireEvent.click(screen.getByText('Show them again'))
+
+    expect(onChange).toHaveBeenCalledWith('hiddenShortcuts', [])
+  })
 })

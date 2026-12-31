@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import Shortcuts from './Shortcuts'
 
@@ -28,5 +28,28 @@ describe('Shortcuts', () => {
     delete chrome.topSites
     const { container } = render(<Shortcuts />)
     expect(container.firstChild).toBeNull()
+  })
+
+  it('leaves out hidden sites, filling up to eight from the rest', async () => {
+    chrome.topSites = {
+      get: vi.fn(async () =>
+        Array.from({ length: 10 }, (_, i) => site(`https://s${i}.test/`, `S${i}`)),
+      ),
+    }
+
+    render(<Shortcuts hidden={['https://s0.test/', 'https://s3.test/']} />)
+
+    const links = await screen.findAllByRole('link')
+    expect(links.map((a) => a.title)).toEqual(['S1', 'S2', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9'])
+  })
+
+  it('offers to remove a site', async () => {
+    chrome.topSites = { get: vi.fn(async () => [site('https://news.test/', 'News')]) }
+    const onHide = vi.fn()
+
+    render(<Shortcuts onHide={onHide} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove News' }))
+
+    expect(onHide).toHaveBeenCalledWith('https://news.test/')
   })
 })

@@ -143,6 +143,21 @@ const ConfigSection = ({ config, onChange, preview }) => {
         </div>
       )}
 
+      {config.showsShortcuts && config.hiddenShortcuts?.length > 0 && (
+        <div className="flex items-center justify-between p-4 text-sm bg-white border rounded-lg shadow-sm dark:border-gray-700 dark:bg-gray-800">
+          <span className="text-gray-600 dark:text-gray-300">
+            {config.hiddenShortcuts.length} most visited{' '}
+            {config.hiddenShortcuts.length === 1 ? 'site is' : 'sites are'} hidden
+          </span>
+          <button
+            onClick={() => onChange('hiddenShortcuts', [])}
+            className="font-semibold text-blue-600 hover:underline dark:text-blue-300"
+          >
+            Show them again
+          </button>
+        </div>
+      )}
+
       {showsTime && (
         <div className="p-4 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-sm">
           <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 dark:text-gray-400 uppercase">

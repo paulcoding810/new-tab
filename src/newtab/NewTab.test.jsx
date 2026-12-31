@@ -176,6 +176,23 @@ describe('NewTab', () => {
     expect(card(container).style.backgroundColor).toBe('')
   })
 
+  it('remembers removed shortcuts', async () => {
+    chrome.topSites = {
+      get: vi.fn(async () => [
+        { url: 'https://a.test/', title: 'A' },
+        { url: 'https://b.test/', title: 'B' },
+      ]),
+    }
+    await settingsStorage.setValue({ ...settings, showsShortcuts: true })
+    render(<NewTab />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove A' }))
+
+    await waitFor(() => expect(screen.queryByRole('link', { name: /^a/i })).toBeNull())
+    expect(await settingsStorage.get('hiddenShortcuts')).toEqual(['https://a.test/'])
+    expect(screen.getByTitle('B')).toBeTruthy()
+  })
+
   describe('next wallpaper button', () => {
     beforeEach(() => vi.spyOn(db, 'getAllKeys').mockImplementation(async () => [...records.keys()]))
 
