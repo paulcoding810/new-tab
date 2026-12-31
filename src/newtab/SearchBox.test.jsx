@@ -23,4 +23,28 @@ describe('SearchBox', () => {
 
     expect(navigate).not.toHaveBeenCalled()
   })
+
+  it('focuses on / and clears on Escape', () => {
+    render(<SearchBox />)
+    const input = screen.getByRole('searchbox')
+
+    fireEvent.keyDown(document.body, { key: '/' })
+    expect(document.activeElement).toBe(input)
+
+    fireEvent.change(input, { target: { value: 'half typed' } })
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(input.value).toBe('')
+    expect(document.activeElement).not.toBe(input)
+  })
+
+  it('lets / be typed into the box and ignores it with modifier keys', () => {
+    render(<SearchBox />)
+    const input = screen.getByRole('searchbox')
+
+    fireEvent.keyDown(document.body, { key: '/', ctrlKey: true })
+    expect(document.activeElement).not.toBe(input)
+
+    input.focus()
+    expect(fireEvent.keyDown(input, { key: '/' })).toBe(true)
+  })
 })
