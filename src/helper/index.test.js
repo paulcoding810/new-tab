@@ -60,6 +60,23 @@ describe('fetchUrlAndSaveMediaBlob', () => {
     )
   })
 
+  it('moves on to the next candidate when one is not an image or video', async () => {
+    fetchMedia
+      .mockResolvedValueOnce(
+        html(
+          '<meta property="og:video" content="/player">' +
+            '<meta property="og:image" content="/full.jpg">',
+        ),
+      )
+      .mockResolvedValueOnce(html('<title>Player</title>'))
+      .mockResolvedValueOnce(photo)
+
+    await fetchUrlAndSaveMediaBlob('https://site.test/watch', () => {})
+
+    expect(fetchMedia).toHaveBeenLastCalledWith('https://site.test/full.jpg', expect.any(Function))
+    expect(db.add).toHaveBeenCalledWith(expect.objectContaining({ blob: photo }))
+  })
+
   it('explains a page without an image', async () => {
     fetchMedia.mockResolvedValueOnce(html('<title>Nothing here</title>'))
 

@@ -1,5 +1,5 @@
 import { fetchMedia } from '../xhr'
-import { pageMediaUrl } from './pageMedia'
+import { pageMediaUrls } from './pageMedia'
 import { analyzeMedia } from './media'
 import IndexedDBWrapper from './IDB'
 import Storage from './Storage'
@@ -10,14 +10,22 @@ const db = new IndexedDBWrapper('NewTab', 'media', 2, [
 ])
 
 async function fetchUrlAndSaveMediaBlob(mediaUrl, onProgress) {
-  let blob = await fetchMedia(mediaUrl, onProgress)
-  if (blob.type.startsWith('text/html')) {
-    const found = pageMediaUrl(await blob.text(), mediaUrl)
-    if (!found) throw new Error('That page has no image or video to use. Try a direct link.')
-    blob = await fetchMedia(found, onProgress)
+  const blob = await fetchMedia(mediaUrl, onProgress)
+  if (!blob.type.startsWith('text/html')) return saveMediaBlob(mediaUrl, blob)
+
+  let lastError = null
+  for (const found of pageMediaUrls(await blob.text(), mediaUrl)) {
+    try {
+      const media = await fetchMedia(found, onProgress)
+      if (isMediaType(media.type)) return saveMediaBlob(mediaUrl, media)
+    } catch (err) {
+      lastError = err
+    }
   }
-  await saveMediaBlob(mediaUrl, blob)
+  throw lastError ?? new Error('That page has no image or video to use. Try a direct link.')
 }
+
+const isMediaType = (type) => type.startsWith('video') || type.startsWith('image')
 
 async function saveMediaBlob(url, blob) {
   await validateBlob(blob)
@@ -40,7 +48,7 @@ async function validateBlob(blob) {
   if (blob.size === 0) {
     throw new Error('Empty blob!')
   }
-  if (!blob.type.startsWith('video') && !blob.type.startsWith('image')) {
+  if (!isMediaType(blob.type)) {
     throw new Error(
       `Type (${blob.type}) is not supported. It should be either 'video/*' or 'image/*'.`,
     )
