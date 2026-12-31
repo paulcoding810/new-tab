@@ -32,10 +32,10 @@ const MediaCard = memo(function MediaCard({ item, isApplied, onApply, onDelete }
   return (
     <div
       className={`flex flex-col overflow-hidden border rounded-lg shadow-sm transition-all ${
-        isApplied ? 'ring-2 ring-blue-500 bg-blue-50' : 'bg-white hover:shadow-md'
+        isApplied ? 'ring-2 ring-blue-500 bg-blue-50 dark:bg-blue-950' : 'bg-white dark:bg-gray-800 hover:shadow-md'
       }`}
     >
-      <div className="flex flex-1 bg-gray-100 aspect-video">
+      <div className="flex flex-1 bg-gray-100 dark:bg-gray-700 aspect-video">
         <Background
           blob={item.thumb ?? item.blob}
           width="100%"
@@ -52,7 +52,7 @@ const MediaCard = memo(function MediaCard({ item, isApplied, onApply, onDelete }
           className={`flex-1 flex items-center justify-center gap-1 px-3 py-2 text-sm font-medium border rounded transition-colors ${
             isApplied
               ? 'bg-green-500 text-white border-green-500'
-              : 'text-green-600 border-green-500 hover:bg-green-50'
+              : 'text-green-600 dark:text-green-300 border-green-500 hover:bg-green-50 dark:hover:bg-green-950'
           }`}
           onClick={() => onApply(item)}
         >
@@ -61,7 +61,7 @@ const MediaCard = memo(function MediaCard({ item, isApplied, onApply, onDelete }
         </button>
         {/^https?:\/\//.test(item.url) && (
           <a
-            className="p-2 text-blue-600 transition-colors border border-blue-500 rounded hover:bg-blue-50"
+            className="p-2 text-blue-600 dark:text-blue-300 transition-colors border dark:border-gray-700 border-blue-500 rounded hover:bg-blue-50 dark:hover:bg-blue-950"
             href={item.url}
             target="_blank"
             rel="noreferrer"
@@ -80,14 +80,14 @@ const MediaCard = memo(function MediaCard({ item, isApplied, onApply, onDelete }
           </a>
         )}
         <button
-          className="p-2 text-blue-600 transition-colors border border-blue-500 rounded hover:bg-blue-50"
+          className="p-2 text-blue-600 dark:text-blue-300 transition-colors border dark:border-gray-700 border-blue-500 rounded hover:bg-blue-50 dark:hover:bg-blue-950"
           onClick={() => downloadBlob(item.blob, downloadName(item))}
           title="Download"
         >
           <img className="w-4 h-4" src={downloadIcon} alt="Download" />
         </button>
         <button
-          className="p-2 text-red-600 transition-colors border border-red-500 rounded hover:bg-red-50"
+          className="p-2 text-red-600 dark:text-red-300 transition-colors border dark:border-gray-700 border-red-500 rounded hover:bg-red-50 dark:hover:bg-red-950"
           onClick={() => onDelete(item)}
           title="Delete"
         >
@@ -309,20 +309,20 @@ const MediaSection = ({ appliedId }) => {
 
   if (!granted) {
     return (
-      <div className="flex flex-col items-center justify-center flex-1 gap-4 p-8 text-center bg-white border rounded-lg shadow-sm">
-        <h1 className="text-2xl font-bold text-red-500">Permission Required</h1>
-        <p className="max-w-md text-gray-600">
+      <div className="flex flex-col items-center justify-center flex-1 gap-4 p-8 text-center bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-sm">
+        <h1 className="text-2xl font-bold text-red-500 dark:text-red-300">Permission Required</h1>
+        <p className="max-w-md text-gray-600 dark:text-gray-300">
           This extension requires access to your data on all websites to retrieve media from URLs
           and save it for offline viewing.
         </p>
-        <p className="max-w-md text-sm text-gray-500">
+        <p className="max-w-md text-sm text-gray-500 dark:text-gray-400">
           It does not store user-generated content, third-party cookies, or track your activity.
         </p>
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-gray-500 dark:text-gray-400">
           Open source on{' '}
           <a
             href="https://github.com/paulcoding810/new-tab"
-            className="text-blue-600 underline"
+            className="text-blue-600 dark:text-blue-300 underline"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -330,7 +330,7 @@ const MediaSection = ({ appliedId }) => {
           </a>
         </p>
         <button
-          className="px-6 py-3 font-semibold text-blue-600 transition-colors bg-white border-2 border-blue-500 rounded-lg hover:bg-blue-50"
+          className="px-6 py-3 font-semibold text-blue-600 dark:text-blue-300 transition-colors bg-white dark:bg-gray-800 border-2 border-blue-500 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-950"
           onClick={requestPermission}
         >
           Request Permission
@@ -345,7 +345,7 @@ const MediaSection = ({ appliedId }) => {
         <h2 className="text-xl font-bold">Background</h2>
         <button
           onClick={() => setExpanded(!expanded)}
-          className="p-2 transition-colors rounded-full hover:bg-gray-100"
+          className="p-2 transition-colors rounded-full hover:bg-gray-100 dark:hover:bg-gray-700"
         >
           {expanded ? <ExpandUp fill={colors.blue[700]} /> : <ExpandDown fill={colors.blue[700]} />}
         </button>
@@ -353,15 +353,15 @@ const MediaSection = ({ appliedId }) => {
 
       {expanded && (
         <div className="grid gap-4 md:grid-cols-2">
-          <div className="p-4 bg-white border rounded-lg shadow-sm">
-            <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+          <div className="p-4 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-sm">
+            <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 dark:text-gray-400 uppercase">
               Upload File
             </h3>
             <MediaUploader onFiles={onFiles} />
           </div>
 
-          <div className="p-4 bg-white border rounded-lg shadow-sm">
-            <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+          <div className="p-4 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-sm">
+            <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 dark:text-gray-400 uppercase">
               Fetch from URL
             </h3>
             <div className="flex gap-2">
@@ -378,8 +378,8 @@ const MediaSection = ({ appliedId }) => {
               <button
                 className={`px-4 py-2 font-semibold border rounded transition-colors ${
                   url
-                    ? 'border-blue-500 text-blue-600 hover:bg-blue-50'
-                    : 'border-gray-300 text-gray-400 cursor-not-allowed'
+                    ? 'border-blue-500 text-blue-600 dark:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950'
+                    : 'border-gray-300 dark:border-gray-600 text-gray-400 dark:text-gray-500 cursor-not-allowed'
                 }`}
                 onClick={fetchMedia}
                 disabled={!url}
@@ -397,8 +397,8 @@ const MediaSection = ({ appliedId }) => {
       )}
 
       {expanded && (
-        <div className="p-4 text-sm text-gray-600 border border-blue-100 rounded-lg bg-blue-50">
-          <h3 className="mb-2 font-semibold text-gray-800">More ways to add wallpapers</h3>
+        <div className="p-4 text-sm text-gray-600 dark:text-gray-300 border dark:border-gray-700 border-blue-100 dark:border-blue-900 rounded-lg bg-blue-50 dark:bg-blue-950">
+          <h3 className="mb-2 font-semibold text-gray-800 dark:text-gray-100">More ways to add wallpapers</h3>
           <ul className="space-y-1 list-disc list-inside">
             <li>
               Right-click any image or video on a web page and choose{' '}
@@ -414,14 +414,14 @@ const MediaSection = ({ appliedId }) => {
         </div>
       )}
 
-      {error && <p className="p-3 text-sm text-red-600 rounded-lg bg-red-50">{error.message}</p>}
+      {error && <p className="p-3 text-sm text-red-600 dark:text-red-300 rounded-lg bg-red-50 dark:bg-red-950">{error.message}</p>}
 
       <div>
-        <h3 className="mb-4 text-lg font-semibold text-gray-700">
+        <h3 className="mb-4 text-lg font-semibold text-gray-700 dark:text-gray-200">
           {medias.length} {medias.length === 1 ? 'item' : 'items'}
         </h3>
         {medias.length === 0 ? (
-          <p className="py-8 text-center text-gray-500">No media added yet</p>
+          <p className="py-8 text-center text-gray-500 dark:text-gray-400">No media added yet</p>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {reversedMedias.map((item) => (

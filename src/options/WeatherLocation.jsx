@@ -42,8 +42,8 @@ const WeatherLocation = ({ coords, apiKey, onChange }) => {
 
   return (
     <div>
-      <label className="block mb-1 text-sm text-gray-600">Location</label>
-      <p className="mb-2 text-sm text-gray-800">
+      <label className="block mb-1 text-sm text-gray-600 dark:text-gray-300">Location</label>
+      <p className="mb-2 text-sm text-gray-800 dark:text-gray-100">
         {coords ? formatLocation(coords) : 'Not set — detected automatically on the next new tab'}
       </p>
       <form onSubmit={search} className="flex gap-2">
@@ -57,7 +57,7 @@ const WeatherLocation = ({ coords, apiKey, onChange }) => {
         <button
           type="submit"
           disabled={!apiKey || !query.trim() || busy}
-          className="px-4 py-2 text-sm font-semibold text-blue-600 border border-blue-500 rounded hover:bg-blue-50 disabled:text-gray-400 disabled:border-gray-300 disabled:hover:bg-transparent"
+          className="px-4 py-2 text-sm font-semibold text-blue-600 dark:text-blue-300 border dark:border-gray-700 border-blue-500 rounded hover:bg-blue-50 dark:hover:bg-blue-950 disabled:text-gray-400 disabled:border-gray-300 disabled:hover:bg-transparent"
         >
           Search
         </button>
@@ -66,20 +66,20 @@ const WeatherLocation = ({ coords, apiKey, onChange }) => {
         type="button"
         onClick={useCurrentLocation}
         disabled={busy}
-        className="mt-2 text-sm font-medium text-blue-600 hover:underline disabled:text-gray-400"
+        className="mt-2 text-sm font-medium text-blue-600 dark:text-blue-300 hover:underline disabled:text-gray-400"
       >
         Use my current location
       </button>
-      {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-2 text-sm text-red-600 dark:text-red-300">{error}</p>}
       {results &&
         (results.length ? (
-          <ul className="mt-2 border divide-y rounded">
+          <ul className="mt-2 border dark:border-gray-700 divide-y rounded">
             {results.map((city) => (
               <li key={`${city.latitude},${city.longitude}`}>
                 <button
                   type="button"
                   onClick={() => pick(city)}
-                  className="w-full px-3 py-2 text-sm text-left hover:bg-blue-50"
+                  className="w-full px-3 py-2 text-sm text-left hover:bg-blue-50 dark:hover:bg-blue-950"
                 >
                   {city.name}
                 </button>
@@ -87,7 +87,7 @@ const WeatherLocation = ({ coords, apiKey, onChange }) => {
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm text-gray-500">No cities found</p>
+          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">No cities found</p>
         ))}
     </div>
   )

@@ -7,7 +7,7 @@ import WeatherLocation from './WeatherLocation'
 
 const Toggle = ({ label, checked, onChange }) => (
   <label className="flex items-center justify-between py-2 cursor-pointer group">
-    <span className="text-gray-700 group-hover:text-gray-900">{label}</span>
+    <span className="text-gray-700 dark:text-gray-200 group-hover:text-gray-900 dark:group-hover:text-white">{label}</span>
     <div className="relative">
       <input
         type="checkbox"
@@ -15,7 +15,7 @@ const Toggle = ({ label, checked, onChange }) => (
         onChange={(e) => onChange(e.target.checked)}
         className="sr-only peer"
       />
-      <div className="h-6 transition-colors bg-gray-300 rounded-full w-11 peer-checked:bg-blue-500 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-400 peer-focus-visible:ring-offset-2" />
+      <div className="h-6 transition-colors bg-gray-300 dark:bg-gray-600 rounded-full w-11 peer-checked:bg-blue-500 peer-focus-visible:ring-2 peer-focus-visible:ring-blue-400 peer-focus-visible:ring-offset-2 dark:peer-focus-visible:ring-offset-gray-800" />
       <div className="absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full transition-transform peer-checked:translate-x-5" />
     </div>
   </label>
@@ -34,7 +34,7 @@ const Choices = ({ label, options, value, onSelect }) => (
           className={`px-4 py-2 rounded border transition-colors ${
             selected
               ? 'bg-blue-500 text-white border-blue-500'
-              : 'bg-white text-gray-600 border-gray-300 hover:border-blue-400'
+              : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:border-blue-400'
           }`}
         >
           {option.label}
@@ -88,11 +88,11 @@ const ConfigSection = ({ config, onChange, preview }) => {
     <div className="flex flex-col gap-6">
       <h2 className="text-xl font-bold">Display Settings</h2>
 
-      <div className="p-4 bg-white border rounded-lg shadow-sm">
-        <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+      <div className="p-4 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-sm">
+        <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 dark:text-gray-400 uppercase">
           Components
         </h3>
-        <div className="divide-y divide-gray-100">
+        <div className="divide-y divide-gray-100 dark:divide-gray-700">
           <Toggle
             label="Wallpaper"
             checked={showsWallpaper}
@@ -127,8 +127,8 @@ const ConfigSection = ({ config, onChange, preview }) => {
       </div>
 
       {config.showsSearch !== false && (
-        <div className="p-4 bg-white border rounded-lg shadow-sm">
-          <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+        <div className="p-4 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-sm">
+          <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 dark:text-gray-400 uppercase">
             Search Engine
           </h3>
           <Choices
@@ -141,8 +141,8 @@ const ConfigSection = ({ config, onChange, preview }) => {
       )}
 
       {showsTime && (
-        <div className="p-4 bg-white border rounded-lg shadow-sm">
-          <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+        <div className="p-4 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-sm">
+          <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 dark:text-gray-400 uppercase">
             Clock
           </h3>
           <Choices
@@ -160,11 +160,11 @@ const ConfigSection = ({ config, onChange, preview }) => {
       )}
 
       {showsWallpaper && (
-        <div className="p-4 bg-white border rounded-lg shadow-sm">
-          <h3 className="mb-1 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+        <div className="p-4 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-sm">
+          <h3 className="mb-1 text-sm font-semibold tracking-wide text-gray-500 dark:text-gray-400 uppercase">
             Change Wallpaper
           </h3>
-          <p className="mb-3 text-sm text-gray-500">
+          <p className="mb-3 text-sm text-gray-500 dark:text-gray-400">
             Show a random wallpaper from your library instead of always the applied one.
           </p>
           <Choices
@@ -173,7 +173,7 @@ const ConfigSection = ({ config, onChange, preview }) => {
             value={config.rotation ?? 'off'}
             onSelect={(value) => onChange('rotation', value)}
           />
-          <h3 className="mt-5 mb-3 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+          <h3 className="mt-5 mb-3 text-sm font-semibold tracking-wide text-gray-500 dark:text-gray-400 uppercase">
             Fit
           </h3>
           <Choices
@@ -186,13 +186,13 @@ const ConfigSection = ({ config, onChange, preview }) => {
       )}
 
       {showsWeather && (
-        <div className="p-4 bg-white border rounded-lg shadow-sm">
-          <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+        <div className="p-4 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-sm">
+          <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 dark:text-gray-400 uppercase">
             Weather
           </h3>
           <div className="space-y-4">
             <div>
-              <label className="block mb-1 text-sm text-gray-600">OpenWeatherMap API Key</label>
+              <label className="block mb-1 text-sm text-gray-600 dark:text-gray-300">OpenWeatherMap API Key</label>
               <div className="relative">
                 <Input
                   value={weatherApiKey}
@@ -204,7 +204,7 @@ const ConfigSection = ({ config, onChange, preview }) => {
                 <button
                   type="button"
                   onClick={() => setShowApiKey(!showApiKey)}
-                  className="absolute text-sm text-gray-400 -translate-y-1/2 right-2 top-1/2 hover:text-gray-600"
+                  className="absolute text-sm text-gray-400 dark:text-gray-500 -translate-y-1/2 right-2 top-1/2 hover:text-gray-600 dark:hover:text-gray-300"
                 >
                   {showApiKey ? 'Hide' : 'Show'}
                 </button>
@@ -212,7 +212,7 @@ const ConfigSection = ({ config, onChange, preview }) => {
             </div>
             <WeatherLocation coords={config.coords} apiKey={weatherApiKey} onChange={onChange} />
             <div>
-              <label className="block mb-1 text-sm text-gray-600">Temperature Unit</label>
+              <label className="block mb-1 text-sm text-gray-600 dark:text-gray-300">Temperature Unit</label>
               <Choices
                 label="Temperature unit"
                 options={UNITS}
@@ -224,8 +224,8 @@ const ConfigSection = ({ config, onChange, preview }) => {
         </div>
       )}
 
-      <div className="p-4 bg-white border rounded-lg shadow-sm">
-        <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+      <div className="p-4 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded-lg shadow-sm">
+        <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 dark:text-gray-400 uppercase">
           Effects
         </h3>
         <Toggle
@@ -242,8 +242,8 @@ const ConfigSection = ({ config, onChange, preview }) => {
         )}
         <div className="pt-2 space-y-3">
           <div className="flex items-center justify-between">
-            <label className="text-gray-700">Background Blur</label>
-            <span className="text-sm font-medium text-gray-500">{blur}%</span>
+            <label className="text-gray-700 dark:text-gray-200">Background Blur</label>
+            <span className="text-sm font-medium text-gray-500 dark:text-gray-400">{blur}%</span>
           </div>
           <input
             type="range"
@@ -253,10 +253,10 @@ const ConfigSection = ({ config, onChange, preview }) => {
             onChange={(e) => {
               setBlur(parseInt(e.target.value))
             }}
-            className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-500"
+            className="w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-lg appearance-none cursor-pointer accent-blue-500"
           />
           {preview && (
-            <div className="mt-4 overflow-hidden border rounded-lg">
+            <div className="mt-4 overflow-hidden border dark:border-gray-700 rounded-lg">
               <div
                 className="relative h-32 overflow-hidden"
                 style={{ filter: `blur(${blur / 10}px)` }}

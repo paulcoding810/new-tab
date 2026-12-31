@@ -61,7 +61,7 @@ export default function MediaUploader({ onFiles }) {
 
   return (
     <div
-      className={`w-full p-4 mx-auto text-center border rounded-lg ${isDragging ? 'bg-blue-100 border-blue-500' : ''}`}
+      className={`w-full p-4 mx-auto text-center border rounded-lg ${isDragging ? 'bg-blue-100 dark:bg-blue-900 border-blue-500' : ''}`}
       onDrop={handleDrop}
       onDragOver={handleDragOver}
       onDragLeave={() => setIsDragging(false)}
@@ -74,9 +74,9 @@ export default function MediaUploader({ onFiles }) {
         ref={ref}
         accept="image/*, video/*"
         onChange={handleUploadedFiles}
-        className="block w-full h-10 p-2 mb-3 bg-white border rounded"
+        className="block w-full h-10 p-2 mb-3 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded"
       />
-      <p className="text-sm text-gray-500">or drag files here, or paste a copied image anywhere</p>
+      <p className="text-sm text-gray-500 dark:text-gray-400">or drag files here, or paste a copied image anywhere</p>
     </div>
   )
 }
