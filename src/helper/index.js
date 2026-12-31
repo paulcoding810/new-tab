@@ -1,4 +1,5 @@
 import { fetchMedia } from '../xhr'
+import { pageMediaUrl } from './pageMedia'
 import { analyzeMedia } from './media'
 import IndexedDBWrapper from './IDB'
 import Storage from './Storage'
@@ -9,7 +10,12 @@ const db = new IndexedDBWrapper('NewTab', 'media', 2, [
 ])
 
 async function fetchUrlAndSaveMediaBlob(mediaUrl, onProgress) {
-  const blob = await fetchMedia(mediaUrl, onProgress)
+  let blob = await fetchMedia(mediaUrl, onProgress)
+  if (blob.type.startsWith('text/html')) {
+    const found = pageMediaUrl(await blob.text(), mediaUrl)
+    if (!found) throw new Error('That page has no image or video to use. Try a direct link.')
+    blob = await fetchMedia(found, onProgress)
+  }
   await saveMediaBlob(mediaUrl, blob)
 }
 

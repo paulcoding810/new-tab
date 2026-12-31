@@ -345,7 +345,7 @@ const MediaSection = ({ appliedId }) => {
                   if (error) setError(null)
                   setUrl(text)
                 }}
-                placeholder="Direct image or video URL"
+                placeholder="Image, video or web page URL"
                 selectOnFocus
                 onPaste={(e) => e.stopPropagation()}
               />
