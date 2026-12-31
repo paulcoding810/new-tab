@@ -125,7 +125,7 @@ export const NewTab = () => {
     <div className="fixed inset-0 flex flex-col w-screen h-screen">
       {config.showsWallpaper && (
         <div className="absolute inset-0 pointer-events-none select-none -z-10">
-          {media && <Background blob={media.blob} blur={config.blur} />}
+          {media && <Background blob={media.blob} blur={config.blur} fit={config.wallpaperFit} />}
         </div>
       )}
 

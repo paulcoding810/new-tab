@@ -215,4 +215,17 @@ describe('ConfigSection', () => {
     expect(request).not.toHaveBeenCalled()
     expect(onChange).toHaveBeenCalledWith('showsShortcuts', false)
   })
+
+  it('saves how the wallpaper fits the screen', () => {
+    const onChange = vi.fn()
+    render(<ConfigSection config={config} onChange={onChange} />)
+
+    const fit = screen.getByRole('radiogroup', { name: 'Wallpaper fit' })
+    expect(
+      within(fit).getByRole('radio', { name: 'Fill the screen' }).getAttribute('aria-checked'),
+    ).toBe('true')
+    fireEvent.click(within(fit).getByRole('radio', { name: 'Show the whole image' }))
+
+    expect(onChange).toHaveBeenCalledWith('wallpaperFit', 'contain')
+  })
 })

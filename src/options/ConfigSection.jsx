@@ -49,6 +49,11 @@ const CLOCK_FORMATS = [
   { value: '12', label: '12-hour' },
 ]
 
+const FITS = [
+  { value: 'cover', label: 'Fill the screen' },
+  { value: 'contain', label: 'Show the whole image' },
+]
+
 const UNITS = [
   { value: 'C', label: '°C' },
   { value: 'F', label: '°F' },
@@ -167,6 +172,15 @@ const ConfigSection = ({ config, onChange, preview }) => {
             options={ROTATION_OPTIONS}
             value={config.rotation ?? 'off'}
             onSelect={(value) => onChange('rotation', value)}
+          />
+          <h3 className="mt-5 mb-3 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+            Fit
+          </h3>
+          <Choices
+            label="Wallpaper fit"
+            options={FITS}
+            value={config.wallpaperFit ?? 'cover'}
+            onSelect={(value) => onChange('wallpaperFit', value)}
           />
         </div>
       )}

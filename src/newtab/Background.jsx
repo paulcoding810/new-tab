@@ -17,7 +17,7 @@ const getStyle = (blur, width, height) => {
   }
 }
 
-const Background = ({ blob, blur = 0, width, height, ...props }) => {
+const Background = ({ blob, blur = 0, fit = 'cover', width, height, ...props }) => {
   const objectUrl = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob])
 
   const [loadedUrl, setLoadedUrl] = useState(null)
@@ -43,11 +43,12 @@ const Background = ({ blob, blur = 0, width, height, ...props }) => {
   const style = getStyle(blur, width, height)
   const fade = `transition-opacity duration-300 ${loadedUrl === objectUrl ? 'opacity-100' : 'opacity-0'}`
   const onLoad = () => setLoadedUrl(objectUrl)
+  const fitClass = fit === 'contain' ? 'object-contain' : 'object-cover'
 
   if (blob.type.startsWith('image')) {
     return (
       <img
-        className={`object-cover w-full h-full pointer-events-none ${fade}`}
+        className={`${fitClass} w-full h-full pointer-events-none ${fade}`}
         src={objectUrl}
         onLoad={onLoad}
         style={style}
@@ -60,7 +61,7 @@ const Background = ({ blob, blur = 0, width, height, ...props }) => {
     return (
       <video
         style={style}
-        className={`object-cover w-full h-full ${fade}`}
+        className={`${fitClass} w-full h-full ${fade}`}
         src={objectUrl}
         onLoadedData={onLoad}
         ref={videoRef}

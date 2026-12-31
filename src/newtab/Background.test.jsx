@@ -122,4 +122,12 @@ describe('Background', () => {
       expect(play).not.toHaveBeenCalled()
     })
   })
+
+  it('fills the screen by default and can show the whole image instead', () => {
+    const { container, rerender } = render(<Background blob={image} />)
+    expect(container.querySelector('img').className).toContain('object-cover')
+
+    rerender(<Background blob={image} fit="contain" />)
+    expect(container.querySelector('img').className).toContain('object-contain')
+  })
 })
