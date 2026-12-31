@@ -460,6 +460,27 @@ const measureOptions = `(() => JSON.stringify({
   headings: [...document.querySelectorAll('h2')].map((h) => h.textContent),
 }))()`
 
+const measureNavHighlight = `(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  const current = () => document.querySelector('nav[aria-label="Settings sections"] [aria-current]')?.getAttribute('href')
+  const results = {}
+  for (const id of ['wallpapers', 'widgets', 'look', 'backup']) {
+    document.querySelector('nav[aria-label="Settings sections"] a[href="#' + id + '"]').click()
+    await wait(300)
+    results[id] = current()
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' })
+  await wait(300)
+  results.top = current()
+  window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })
+  await wait(300)
+  results.bottom = current()
+  window.scrollTo({ top: 0, behavior: 'instant' })
+  await wait(300)
+  results.backToTop = current()
+  return JSON.stringify(results)
+})()`
+
 const overlaps = (a, b) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
 
@@ -497,6 +518,21 @@ function checkNewTab(metrics) {
 function checkOptions(metrics) {
   const problems = []
   if (!metrics.headings.includes('Wallpapers')) problems.push('options page did not render')
+  const expected = {
+    wallpapers: '#wallpapers',
+    widgets: '#widgets',
+    look: '#look',
+    backup: '#backup',
+    top: '#wallpapers',
+    bottom: '#backup',
+    backToTop: '#wallpapers',
+  }
+  for (const [place, href] of Object.entries(expected)) {
+    if (metrics.nav[place] !== href)
+      problems.push(
+        `menu highlights ${metrics.nav[place] ?? 'nothing'} at ${place}, expected ${href}`,
+      )
+  }
   if (metrics.page.scrollWidth > metrics.window.width)
     problems.push(`options page scrolls sideways (${metrics.page.scrollWidth}px)`)
   return problems
@@ -520,6 +556,10 @@ try {
   await options.evaluate(seed)
   await options.evaluate('location.reload()')
   await sleep(1500)
+  const optionsMetrics = JSON.parse(await options.evaluate(measureOptions))
+  optionsMetrics.nav = JSON.parse(await options.evaluate(measureNavHighlight))
+  console.log('options', JSON.stringify(optionsMetrics, null, 2))
+  const optionsShot = await options.screenshot()
 
   const newTab = await driver.open('newtab.html')
   await sleep(1000)
@@ -531,9 +571,6 @@ try {
       `Note: asked for ${viewport.width}x${viewport.height}, the browser gave ${width}x${height}`,
     )
   }
-
-  const optionsMetrics = JSON.parse(await options.evaluate(measureOptions))
-  console.log('options', JSON.stringify(optionsMetrics, null, 2))
 
   const problems = [...checkNewTab(newTabMetrics), ...checkOptions(optionsMetrics)]
   if (problems.length) {
@@ -550,7 +587,7 @@ try {
   writeFileSync(newTabFile, Buffer.from(await newTab.screenshot(), 'base64'))
   console.log(`Screenshot: ${newTabFile}`)
   const optionsFile = resolve(args.out, `${name}-options.png`)
-  writeFileSync(optionsFile, Buffer.from(await options.screenshot(), 'base64'))
+  writeFileSync(optionsFile, Buffer.from(optionsShot, 'base64'))
   console.log(`Screenshot: ${optionsFile}`)
 } catch (error) {
   console.error(error.message)
