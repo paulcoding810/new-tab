@@ -9,11 +9,19 @@ const weatherCache = new Storage('weather')
 function Weather({ apiKey, unit, coords, className = '', style }) {
   const [weather, setWeather] = useState(null)
   const [error, setError] = useState(null)
+  const [visits, setVisits] = useState(0)
   const latitude = coords?.latitude
   const longitude = coords?.longitude
   const hasCoords = latitude != null && longitude != null
 
   const hasKey = Boolean(apiKey)
+
+  useEffect(() => {
+    const onVisibilityChange = () =>
+      document.visibilityState === 'visible' && setVisits((count) => count + 1)
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange)
+  }, [])
 
   useEffect(() => {
     if (hasCoords || !hasKey) return
@@ -60,7 +68,7 @@ function Weather({ apiKey, unit, coords, className = '', style }) {
     return () => {
       cancelled = true
     }
-  }, [hasCoords, latitude, longitude, apiKey, unit])
+  }, [hasCoords, latitude, longitude, apiKey, unit, visits])
 
   const cardClass = `flex flex-col justify-center p-3 transition-all duration-500 ease-in-out transform rounded-lg shadow-md ${className}`
   const message = !apiKey ? 'Add an OpenWeatherMap API key to see the weather.' : error
@@ -81,16 +89,15 @@ function Weather({ apiKey, unit, coords, className = '', style }) {
 
   if (!weather) return null
 
+  const [condition] = weather.weather
   return (
-    <div className={cardClass} style={style}>
+    <div className={`${cardClass} items-center text-center`} style={style}>
       <p>{weather.name}</p>
-      <p>
-        {weather.main.temp}&deg;{unit}
+      <p className="text-2xl">
+        {Math.round(weather.main.temp)}&deg;{unit}
       </p>
-      <p className="flex flex-col items-center">
-        <img src={`/img/weathers/${weather.weather[0].icon}.png`} />
-        {weather.weather[0].description}
-      </p>
+      <img src={`/img/weathers/${condition.icon}.png`} alt="" className="w-12 h-12" />
+      <p className="font-medium capitalize">{condition.description}</p>
     </div>
   )
 }

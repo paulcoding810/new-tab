@@ -178,4 +178,38 @@ describe('Weather', () => {
     expect(card.className).toContain('text-white')
     expect(card.style.color).toBe('red')
   })
+
+  it('rounds the temperature and capitalizes the description', async () => {
+    mockFetch(response('Hanoi', 28.47))
+
+    render(<Weather apiKey="key" unit="C" coords={hanoi} />)
+
+    expect(await screen.findByText('28°C')).toBeTruthy()
+    expect(screen.getByText('clear sky').className).toContain('capitalize')
+  })
+
+  it('refreshes stale weather when the tab becomes visible again', async () => {
+    mockFetch(response('Morning'))
+    await weatherCache.setValue({
+      params: paramsFor(hanoi),
+      data: response('Morning'),
+      fetchedAt: Date.now(),
+    })
+    render(<Weather apiKey="key" unit="C" coords={hanoi} />)
+    await screen.findByText('Morning')
+
+    fireEvent(document, new Event('visibilitychange'))
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(fetch).not.toHaveBeenCalled()
+
+    await weatherCache.setValue({
+      params: paramsFor(hanoi),
+      data: response('Morning'),
+      fetchedAt: Date.now() - 16 * 60 * 1000,
+    })
+    mockFetch(response('Afternoon'))
+    fireEvent(document, new Event('visibilitychange'))
+
+    await screen.findByText('Afternoon')
+  })
 })
