@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Input from '../components/Input'
+import ApiKeyStatus from './ApiKeyStatus'
 import Background from '../newtab/Background'
 import { ROTATION_OPTIONS } from '../newtab/rotation'
 import { SEARCH_ENGINES } from '../newtab/search'
@@ -213,6 +214,7 @@ const ConfigSection = ({ config, onChange, preview }) => {
                   {showApiKey ? 'Hide' : 'Show'}
                 </button>
               </div>
+              <ApiKeyStatus apiKey={config.weatherApiKey} />
             </div>
             <WeatherLocation coords={config.coords} apiKey={weatherApiKey} onChange={onChange} />
             <div>
