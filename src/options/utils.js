@@ -9,4 +9,12 @@ function downloadBlob(blob, filename) {
   URL.revokeObjectURL(url) // Clean up
 }
 
-export { downloadBlob }
+const EXTENSIONS = { 'image/jpeg': 'jpg', 'image/svg+xml': 'svg', 'video/quicktime': 'mov' }
+
+function downloadName(item) {
+  const type = item.blob?.type ?? ''
+  const extension = EXTENSIONS[type] ?? type.split('/')[1]?.split(/[+;]/)[0]
+  return extension ? `wallpaper-${item.id}.${extension}` : `wallpaper-${item.id}`
+}
+
+export { downloadBlob, downloadName }

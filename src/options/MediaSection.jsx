@@ -24,7 +24,7 @@ import {
 } from '../helper'
 import { analyzeMedia } from '../helper/media'
 import Background from '../newtab/Background'
-import { downloadBlob } from './utils'
+import { downloadBlob, downloadName } from './utils'
 
 const UNDO_MS = 6000
 
@@ -61,7 +61,7 @@ const MediaCard = memo(function MediaCard({ item, isApplied, onApply, onDelete }
         </button>
         <button
           className="p-2 text-blue-600 transition-colors border border-blue-500 rounded hover:bg-blue-50"
-          onClick={() => downloadBlob(item.blob, Date.now())}
+          onClick={() => downloadBlob(item.blob, downloadName(item))}
           title="Download"
         >
           <img className="w-4 h-4" src={downloadIcon} alt="Download" />
