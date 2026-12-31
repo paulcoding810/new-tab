@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db, settingsStorage } from '../helper'
 import { analyzeMedia } from '../helper/media'
+import * as Toast from '../components/Toast'
+import Storage from '../helper/Storage'
 import NewTab from './NewTab'
 
 vi.mock('../helper/media', async (importOriginal) => ({
@@ -160,5 +162,60 @@ describe('NewTab', () => {
 
     await settingsStorage.set('showsSearch', false)
     await waitFor(() => expect(screen.queryByRole('searchbox')).toBeNull())
+  })
+
+  describe('next wallpaper button', () => {
+    beforeEach(() => vi.spyOn(db, 'getAllKeys').mockImplementation(async () => [...records.keys()]))
+
+    it('applies another wallpaper from the library', async () => {
+      const first = addRecord({ blob: image, url: 'a', color: '#000000' })
+      const second = addRecord({ blob: image, url: 'b', color: '#ffffff' })
+      await settingsStorage.setValue({ ...settings, mediaId: first })
+      const { container } = render(<NewTab />)
+      await waitFor(() => expect(card(container).className).toContain('text-white'))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Next wallpaper' }))
+
+      await waitFor(() => expect(card(container).className).toContain('text-gray-900'))
+      expect(await settingsStorage.get('mediaId')).toBe(second)
+    })
+
+    it('switches only this tab when rotating every new tab', async () => {
+      const first = addRecord({ blob: image, url: 'a', color: '#000000' })
+      const second = addRecord({ blob: image, url: 'b', color: '#ffffff' })
+      vi.spyOn(Math, 'random').mockReturnValue(0)
+      await settingsStorage.setValue({ ...settings, mediaId: first, rotation: 'tab' })
+            const { container } = render(<NewTab />)
+      await waitFor(() => expect(card(container).className).toContain('text-white'))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Next wallpaper' }))
+
+      await waitFor(() => expect(card(container).className).toContain('text-gray-900'))
+      expect(await settingsStorage.get('mediaId')).toBe(first)
+      expect(await new Storage('rotation').get('lastId')).toBe(second)
+    })
+
+    it('explains when there is nothing else to switch to', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const toast = vi.spyOn(Toast, 'showToast').mockImplementation(() => {})
+      const only = addRecord({ blob: image, url: 'a', color: '#000000' })
+      await settingsStorage.setValue({ ...settings, mediaId: only })
+      render(<NewTab />)
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Next wallpaper' }))
+
+      await waitFor(() =>
+        expect(toast).toHaveBeenCalledWith(
+          'Add more wallpapers in settings to switch between them',
+        ),
+      )
+    })
+
+    it('is hidden when the wallpaper is turned off', async () => {
+      await settingsStorage.setValue({ ...settings, showsWallpaper: false, mediaId: 1 })
+      render(<NewTab />)
+      await screen.findByRole('button', { name: 'Open settings' })
+      expect(screen.queryByRole('button', { name: 'Next wallpaper' })).toBeNull()
+    })
   })
 })

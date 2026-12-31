@@ -24,6 +24,14 @@ async function pickShared(rotation, mediaId, rotatedAt) {
   return id
 }
 
+export async function nextWallpaper(rotation, currentId) {
+  const id = pickNext(await db.getAllKeys(), currentId)
+  if (id == null || id === currentId) return null
+  if (rotation === 'tab') await rotationStorage.setValue({ lastId: id })
+  else await settingsStorage.update({ mediaId: id, rotatedAt: Date.now() })
+  return id
+}
+
 // Id of the wallpaper to show: undefined while deciding, null when there is none
 export default function useWallpaperId(config) {
   const [wallpaperId, setWallpaperId] = useState(undefined)
