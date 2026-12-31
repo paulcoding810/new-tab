@@ -96,6 +96,12 @@ function Weather({ apiKey, unit, coords, className = '', style }) {
       <p className="text-2xl">
         {Math.round(weather.main.temp)}&deg;{unit}
       </p>
+      {weather.main.feels_like != null && (
+        <p className="text-xs font-medium opacity-90">
+          Feels {Math.round(weather.main.feels_like)}&deg; &middot; H{' '}
+          {Math.round(weather.main.temp_max)}&deg; L {Math.round(weather.main.temp_min)}&deg;
+        </p>
+      )}
       <img src={`/img/weathers/${condition.icon}.png`} alt="" className="w-12 h-12" />
       <p className="font-medium capitalize">{condition.description}</p>
     </div>

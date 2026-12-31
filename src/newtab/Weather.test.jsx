@@ -212,4 +212,16 @@ describe('Weather', () => {
 
     await screen.findByText('Afternoon')
   })
+
+  it('shows feels-like, high and low when the response has them', async () => {
+    mockFetch({
+      ...response('Hanoi', 28.4),
+      main: { temp: 28.4, feels_like: 31.6, temp_max: 29.5, temp_min: 25.2 },
+    })
+
+    render(<Weather apiKey="key" unit="C" coords={hanoi} />)
+
+    expect(await screen.findByText(/Feels 32°/)).toBeTruthy()
+    expect(screen.getByText(/Feels/).textContent).toBe('Feels 32° · H 30° L 25°')
+  })
 })
