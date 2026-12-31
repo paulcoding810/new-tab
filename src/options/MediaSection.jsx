@@ -11,6 +11,7 @@ import MediaUploader from '../components/MediaUploader'
 import ProgressBar from '../components/ProgressBar'
 import { hideToast, showToast } from '../components/Toast'
 import {
+  bytesToMB,
   contentKey,
   db,
   DELETE_MEDIA,
@@ -262,6 +263,10 @@ const MediaSection = ({ appliedId }) => {
   )
 
   const reversedMedias = useMemo(() => medias.toReversed(), [medias])
+  const librarySize = useMemo(
+    () => medias.reduce((sum, item) => sum + (item.blob?.size ?? 0) + (item.thumb?.size ?? 0), 0),
+    [medias],
+  )
 
   const requestPermission = () => {
     chrome.permissions.request({ origins: ['https://*/*'] }, (granted) => {
@@ -427,6 +432,11 @@ const MediaSection = ({ appliedId }) => {
       <div>
         <h3 className="mb-4 text-lg font-semibold text-gray-700 dark:text-gray-200">
           {medias.length} {medias.length === 1 ? 'item' : 'items'}
+          {librarySize > 0 && (
+            <span className="ml-2 text-sm font-normal text-gray-500 dark:text-gray-400">
+              {bytesToMB(librarySize)} used
+            </span>
+          )}
         </h3>
         {medias.length === 0 ? (
           <p className="py-8 text-center text-gray-500 dark:text-gray-400">No media added yet</p>

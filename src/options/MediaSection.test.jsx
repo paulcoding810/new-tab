@@ -64,6 +64,19 @@ describe('MediaSection', () => {
     expect(links[0].getAttribute('target')).toBe('_blank')
   })
 
+  it('shows how much space the library uses', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:x')
+    URL.revokeObjectURL = vi.fn()
+    const mb = (n) => new Blob([new Uint8Array(n * 1024 * 1024)], { type: 'image/png' })
+    vi.spyOn(db, 'getAll').mockResolvedValue([
+      { id: 1, url: 'a', blob: mb(2), thumb: mb(1) },
+      { id: 2, url: 'b', blob: mb(3), thumb: null },
+    ])
+    renderSection(1)
+
+    expect(await screen.findByText('6.00 MB used')).toBeTruthy()
+  })
+
   it('explains the other ways to add wallpapers', async () => {
     renderSection(ids[0])
     await waitFor(() => expect(cards()).toHaveLength(2))
