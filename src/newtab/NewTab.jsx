@@ -9,7 +9,7 @@ import { rememberPageColor } from './pageColor'
 import SearchBox from './SearchBox'
 import Shortcuts from './Shortcuts'
 import Time from './Time'
-import useWallpaperId, { nextWallpaper } from './useWallpaperId'
+import useWallpaperId, { nextWallpaper, showWallpaper } from './useWallpaperId'
 import Weather from './Weather'
 
 const openSettings = () => chrome.runtime.openOptionsPage()
@@ -79,10 +79,22 @@ export const NewTab = () => {
   useEffect(() => setSkippedTo(null), [pickedId])
 
   const showNext = async () => {
+    const rotation = config.rotation ?? 'off'
+    const previous = wallpaperId
     try {
-      const id = await nextWallpaper(config.rotation ?? 'off', wallpaperId)
-      if (id == null) showToast('Add more wallpapers in settings to switch between them')
-      else setSkippedTo(id)
+      const id = await nextWallpaper(rotation, previous)
+      if (id == null) return showToast('Add more wallpapers in settings to switch between them')
+      setSkippedTo(id)
+      showToast('Wallpaper changed', {
+        duration: 5000,
+        action: {
+          label: 'Undo',
+          onClick: () =>
+            showWallpaper(rotation, previous)
+              .then(() => setSkippedTo(previous))
+              .catch((err) => console.error('[NewTab]: Failed to undo', err)),
+        },
+      })
     } catch (err) {
       console.error('[NewTab]: Failed to switch wallpaper', err)
     }

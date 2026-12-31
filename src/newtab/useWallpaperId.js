@@ -24,11 +24,15 @@ async function pickShared(rotation, mediaId, rotatedAt) {
   return id
 }
 
+export async function showWallpaper(rotation, id) {
+  if (rotation === 'tab') await rotationStorage.setValue({ lastId: id })
+  else await settingsStorage.update({ mediaId: id, rotatedAt: Date.now() })
+}
+
 export async function nextWallpaper(rotation, currentId) {
   const id = pickNext(await db.getAllKeys(), currentId)
   if (id == null || id === currentId) return null
-  if (rotation === 'tab') await rotationStorage.setValue({ lastId: id })
-  else await settingsStorage.update({ mediaId: id, rotatedAt: Date.now() })
+  await showWallpaper(rotation, id)
   return id
 }
 

@@ -192,6 +192,28 @@ describe('NewTab', () => {
       expect(await settingsStorage.get('mediaId')).toBe(second)
     })
 
+    it.each(['off', 'tab'])('undoes the switch (rotation %s)', async (rotation) => {
+      const first = addRecord({ blob: image, url: 'a', color: '#000000' })
+      addRecord({ blob: image, url: 'b', color: '#ffffff' })
+      vi.spyOn(Math, 'random').mockReturnValue(0)
+      await settingsStorage.setValue({ ...settings, mediaId: first, rotation })
+      const { container } = render(
+        <>
+          <NewTab />
+          <Toast.Toast ref={Toast.toastRef} />
+        </>,
+      )
+      await waitFor(() => expect(card(container).className).toContain('text-white'))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Next wallpaper' }))
+      await waitFor(() => expect(card(container).className).toContain('text-gray-900'))
+      fireEvent.click(await screen.findByText('Undo'))
+
+      await waitFor(() => expect(card(container).className).toContain('text-white'))
+      if (rotation === 'tab') expect(await new Storage('rotation').get('lastId')).toBe(first)
+      else expect(await settingsStorage.get('mediaId')).toBe(first)
+    })
+
     it('switches only this tab when rotating every new tab', async () => {
       const first = addRecord({ blob: image, url: 'a', color: '#000000' })
       const second = addRecord({ blob: image, url: 'b', color: '#ffffff' })
