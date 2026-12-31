@@ -154,4 +154,20 @@ describe('ConfigSection', () => {
     render(<ConfigSection config={{ ...config, showsTime: false }} onChange={vi.fn()} />)
     expect(screen.queryByRole('radiogroup', { name: 'Clock format' })).toBeNull()
   })
+
+  it('shows the search box by default and saves the engine', () => {
+    const onChange = vi.fn()
+    render(<ConfigSection config={config} onChange={onChange} />)
+
+    expect(screen.getByLabelText('Search box').checked).toBe(true)
+    const engines = screen.getByRole('radiogroup', { name: 'Search engine' })
+    expect(
+      within(engines).getByRole('radio', { name: 'Google' }).getAttribute('aria-checked'),
+    ).toBe('true')
+    fireEvent.click(within(engines).getByRole('radio', { name: 'DuckDuckGo' }))
+    fireEvent.click(screen.getByLabelText('Search box'))
+
+    expect(onChange).toHaveBeenCalledWith('searchEngine', 'duckduckgo')
+    expect(onChange).toHaveBeenCalledWith('showsSearch', false)
+  })
 })

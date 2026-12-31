@@ -151,4 +151,14 @@ describe('NewTab', () => {
     expect(card(container).className).toContain('bg-black/30')
     expect(card(container).style.backgroundColor).toBe('')
   })
+
+  it('shows the search box unless it is turned off', async () => {
+    const mediaId = addRecord({ blob: image, url: 'a', color: '#1e3a8a' })
+    await settingsStorage.setValue({ ...settings, mediaId })
+    render(<NewTab />)
+    expect(await screen.findByRole('searchbox')).toBeTruthy()
+
+    await settingsStorage.set('showsSearch', false)
+    await waitFor(() => expect(screen.queryByRole('searchbox')).toBeNull())
+  })
 })

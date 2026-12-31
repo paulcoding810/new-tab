@@ -4,6 +4,7 @@ import { analyzeMedia, isLightColor } from '../helper/media'
 import useSettings from '../helper/useSettings'
 import '../index.css'
 import Background from './Background'
+import SearchBox from './SearchBox'
 import Time from './Time'
 import useWallpaperId from './useWallpaperId'
 import Weather from './Weather'
@@ -25,7 +26,7 @@ const SettingsButton = () => (
 )
 
 const EmptyWallpaper = () => (
-  <div className="flex flex-col items-center justify-center flex-1 gap-3 p-8 text-center text-gray-600">
+  <div className="flex flex-col items-center gap-3 p-8 text-center text-gray-600">
     <h2 className="text-xl font-semibold text-gray-800">No wallpaper selected</h2>
     <p className="max-w-md text-sm">
       Pick one from your library, upload your own, or right-click any image or video on the web and
@@ -89,7 +90,10 @@ export const NewTab = () => {
         </div>
       )}
 
-      {config.showsWallpaper && missing && <EmptyWallpaper />}
+      <main className="flex flex-col items-center justify-center flex-1 gap-6 pb-[12vh]">
+        {config.showsSearch !== false && <SearchBox engine={config.searchEngine} />}
+        {config.showsWallpaper && missing && <EmptyWallpaper />}
+      </main>
 
       <SettingsButton />
 

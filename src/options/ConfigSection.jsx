@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Input from '../components/Input'
 import { ROTATION_OPTIONS } from '../newtab/rotation'
+import { SEARCH_ENGINES } from '../newtab/search'
 import WeatherLocation from './WeatherLocation'
 
 const Toggle = ({ label, checked, onChange }) => (
@@ -97,12 +98,31 @@ const ConfigSection = ({ config, onChange }) => {
             onChange={(checked) => onChange('showsTime', checked)}
           />
           <Toggle
+            label="Search box"
+            checked={config.showsSearch !== false}
+            onChange={(checked) => onChange('showsSearch', checked)}
+          />
+          <Toggle
             label="Weather"
             checked={showsWeather}
             onChange={(checked) => onChange('showsWeather', checked)}
           />
         </div>
       </div>
+
+      {config.showsSearch !== false && (
+        <div className="p-4 bg-white border rounded-lg shadow-sm">
+          <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+            Search Engine
+          </h3>
+          <Choices
+            label="Search engine"
+            options={SEARCH_ENGINES}
+            value={config.searchEngine ?? 'google'}
+            onSelect={(value) => onChange('searchEngine', value)}
+          />
+        </div>
+      )}
 
       {showsTime && (
         <div className="p-4 bg-white border rounded-lg shadow-sm">
