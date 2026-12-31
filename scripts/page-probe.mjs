@@ -369,7 +369,7 @@ const weatherParams = new URLSearchParams({
 }).toString()
 const weather = {
   name: 'Hanoi',
-  main: { temp: 28.4 },
+  main: { temp: 28.4, feels_like: 31.6, temp_max: 29.5, temp_min: 25.2 },
   weather: [{ icon: '01d', description: 'clear sky' }],
 }
 
