@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 
 const MAX_BLUR_PX = 20
 const MAX_DOWNSCALE = 4
@@ -17,8 +17,20 @@ const getStyle = (blur, width, height) => {
   }
 }
 
+// Made and revoked in one effect, so a StrictMode remount can't leave the image on a revoked URL
+const useObjectUrl = (blob) => {
+  const [url, setUrl] = useState(null)
+  useEffect(() => {
+    if (!blob) return setUrl(null)
+    const created = URL.createObjectURL(blob)
+    setUrl(created)
+    return () => URL.revokeObjectURL(created)
+  }, [blob])
+  return url
+}
+
 const Background = ({ blob, blur = 0, fit = 'cover', width, height, ...props }) => {
-  const objectUrl = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob])
+  const objectUrl = useObjectUrl(blob)
 
   const [loadedUrl, setLoadedUrl] = useState(null)
   const videoRef = useRef(null)
@@ -35,8 +47,6 @@ const Background = ({ blob, blur = 0, fit = 'cover', width, height, ...props }) 
     document.addEventListener('visibilitychange', onVisibilityChange)
     return () => document.removeEventListener('visibilitychange', onVisibilityChange)
   }, [autoPlay])
-
-  useEffect(() => () => objectUrl && URL.revokeObjectURL(objectUrl), [objectUrl])
 
   if (!objectUrl) return null
 

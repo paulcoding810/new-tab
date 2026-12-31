@@ -1,4 +1,5 @@
 import { fireEvent, render } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import Background from './Background'
 
@@ -52,6 +53,17 @@ describe('Background', () => {
 
     unmount()
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:1')
+  })
+
+  it('keeps a live URL when StrictMode mounts it twice', () => {
+    const { container } = render(
+      <StrictMode>
+        <Background blob={image} />
+      </StrictMode>,
+    )
+    const src = container.querySelector('img').getAttribute('src')
+    const revoked = URL.revokeObjectURL.mock.calls.map(([url]) => url)
+    expect(revoked).not.toContain(src)
   })
 
   it('applies no filter and passes size through when blur is 0', () => {
