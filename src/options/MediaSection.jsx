@@ -18,6 +18,7 @@ import {
   settingsStorage,
 } from '../helper'
 import { analyzeMedia } from '../helper/media'
+import { markPendingDeletes } from '../helper/pendingDeletes'
 import Background from '../newtab/Background'
 import { buttonClass, Card, icons } from './ui'
 import { downloadBlob, downloadName } from './utils'
@@ -105,6 +106,13 @@ const MediaSection = ({ appliedId }) => {
   const pendingDeletes = useRef(new Set())
   const deleteTimer = useRef()
 
+  // The new tab reads this so it never rotates to a wallpaper that is about to be deleted
+  const sharePendingDeletes = useCallback(() => {
+    markPendingDeletes([...pendingDeletes.current], UNDO_MS).catch((err) =>
+      console.error('[NewTab]: Failed to share pending deletes', err),
+    )
+  }, [])
+
   const logAndSetError = useCallback((err) => {
     const error = typeof err == 'string' ? new Error(err) : err
     setError(error)
@@ -121,6 +129,7 @@ const MediaSection = ({ appliedId }) => {
   const restoreIfPending = async (key) => {
     const existing = await db.getByIndex('urlIndex', key)
     if (!existing || !pendingDeletes.current.delete(existing.id)) return false
+    sharePendingDeletes()
     if (!pendingDeletes.current.size) cancelDeleteTimer()
     return true
   }
@@ -194,13 +203,15 @@ const MediaSection = ({ appliedId }) => {
     } catch (err) {
       logAndSetError(err)
     }
-  }, [logAndSetError])
+    sharePendingDeletes()
+  }, [logAndSetError, sharePendingDeletes])
 
   // Hide the card now; deletes made close together share one undo window and one Undo
   const deleteMedia = useCallback(
     (item) => {
       setMedias((prev) => prev.filter((m) => m.id !== item.id))
       pendingDeletes.current.add(item.id)
+      sharePendingDeletes()
       clearTimeout(deleteTimer.current)
       deleteTimer.current = setTimeout(commitDeletes, UNDO_MS)
       const count = pendingDeletes.current.size
@@ -211,12 +222,13 @@ const MediaSection = ({ appliedId }) => {
           onClick: () => {
             clearTimeout(deleteTimer.current)
             pendingDeletes.current.clear()
+            sharePendingDeletes()
             fetchMedias()
           },
         },
       })
     },
-    [commitDeletes, fetchMedias],
+    [commitDeletes, fetchMedias, sharePendingDeletes],
   )
 
   useEffect(() => {
@@ -238,10 +250,11 @@ const MediaSection = ({ appliedId }) => {
   // Applying a wallpaper elsewhere (e.g. the context menu) keeps it from being deleted
   useEffect(() => {
     if (appliedId == null || !pendingDeletes.current.delete(appliedId)) return
+    sharePendingDeletes()
     if (!pendingDeletes.current.size) cancelDeleteTimer()
     fetchMedias()
     showToast('Wallpaper restored')
-  }, [appliedId, fetchMedias])
+  }, [appliedId, fetchMedias, sharePendingDeletes])
 
   const applyMedia = useCallback(
     (newMedia) => {

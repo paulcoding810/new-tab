@@ -1,8 +1,9 @@
 import { renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db, settingsStorage } from '../helper'
+import { markPendingDeletes, pendingDeleteIds } from '../helper/pendingDeletes'
 import Storage from '../helper/Storage'
-import useWallpaperId from './useWallpaperId'
+import useWallpaperId, { nextWallpaper } from './useWallpaperId'
 
 const HOUR = 60 * 60 * 1000
 const rotationStorage = new Storage('rotation')
@@ -115,6 +116,27 @@ describe('useWallpaperId', () => {
       await db.clear()
       const { result } = renderWith({ mediaId: null, rotation: 'hour' })
       await waitFor(() => expect(result.current).toBeNull())
+    })
+  })
+
+  describe('wallpapers waiting to be deleted', () => {
+    it('are never the next wallpaper', async () => {
+      await markPendingDeletes([ids[1]], 6000)
+      vi.spyOn(Math, 'random').mockReturnValue(0)
+
+      expect(await nextWallpaper('off', ids[0])).toBe(ids[2])
+    })
+
+    it('are skipped by rotation', async () => {
+      await markPendingDeletes([ids[0], ids[1]], 6000)
+      const { result } = renderWith({ mediaId: ids[0], rotation: 'hour', rotatedAt: Date.now() })
+
+      await waitFor(() => expect(result.current).toBe(ids[2]))
+    })
+
+    it('count again once the undo window is long over', async () => {
+      await markPendingDeletes([ids[1]], 6000)
+      expect(await pendingDeleteIds(Date.now() + 60_000)).toEqual([])
     })
   })
 })

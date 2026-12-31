@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Toast, toastRef } from '../components/Toast'
 import { db, settingsStorage } from '../helper'
 import { analyzeMedia } from '../helper/media'
+import { pendingDeleteIds } from '../helper/pendingDeletes'
 import MediaSection from './MediaSection'
 
 const UNDO_MS = 6000
@@ -152,6 +153,17 @@ describe('MediaSection', () => {
       expect(cards()).toHaveLength(1)
       expect(screen.getByRole('status').textContent).toContain('Wallpaper deleted')
       expect(await db.getAll()).toHaveLength(2)
+    })
+
+    it('tells the new tab which wallpapers are waiting to be deleted', async () => {
+      renderSection(ids[0])
+      await waitFor(() => expect(cards()).toHaveLength(2))
+
+      fireEvent.click(screen.getAllByTitle('Delete')[0])
+      await waitFor(async () => expect(await pendingDeleteIds()).toEqual([ids[1]]))
+
+      fireEvent.click(screen.getByText('Undo'))
+      await waitFor(async () => expect(await pendingDeleteIds()).toEqual([]))
     })
 
     it('restores the card when Undo is clicked', async () => {
