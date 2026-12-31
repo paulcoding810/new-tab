@@ -397,6 +397,7 @@ const seed = `(async () => {
     showsWallpaper: true,
     showsTime: true,
     showsWeather: true,
+    showsShortcuts: true,
     weatherApiKey: 'probe-key',
     weatherUnit: 'C',
     coords: ${JSON.stringify(coords)},
@@ -444,6 +445,7 @@ const measureNewTab = `(() => {
       weather: box(textEl('p', 'Hanoi')?.parentElement),
       clock: box(document.querySelector('h1')?.parentElement),
       search: box(document.querySelector('form[role="search"]')),
+      shortcuts: box(document.querySelector('nav[aria-label="Most visited"]')),
       emptyState: contentBox(textEl('h2', 'No wallpaper selected')?.parentElement),
     },
   })
