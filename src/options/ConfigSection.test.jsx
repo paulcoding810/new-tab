@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ConfigSection from './ConfigSection'
 
@@ -133,5 +133,25 @@ describe('ConfigSection', () => {
     act(() => vi.advanceTimersByTime(150))
 
     expect(onChange).toHaveBeenCalledWith('blur', 30)
+  })
+
+  it('saves the clock format and date toggle', () => {
+    const onChange = vi.fn()
+    render(<ConfigSection config={config} onChange={onChange} />)
+
+    const format = screen.getByRole('radiogroup', { name: 'Clock format' })
+    expect(
+      within(format).getByRole('radio', { name: '24-hour' }).getAttribute('aria-checked'),
+    ).toBe('true')
+    fireEvent.click(within(format).getByRole('radio', { name: '12-hour' }))
+    fireEvent.click(screen.getByLabelText('Show date'))
+
+    expect(onChange).toHaveBeenCalledWith('clockFormat', '12')
+    expect(onChange).toHaveBeenCalledWith('showsDate', true)
+  })
+
+  it('hides clock options when the clock is off', () => {
+    render(<ConfigSection config={{ ...config, showsTime: false }} onChange={vi.fn()} />)
+    expect(screen.queryByRole('radiogroup', { name: 'Clock format' })).toBeNull()
   })
 })

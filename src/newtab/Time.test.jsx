@@ -50,4 +50,30 @@ describe('Time', () => {
     unmount()
     expect(vi.getTimerCount()).toBe(0)
   })
+
+  it('shows a 12-hour time with AM or PM', () => {
+    vi.setSystemTime(new Date(2026, 0, 1, 0, 5, 30))
+    const { rerender } = render(<Time hour12 />)
+    expect(screen.getByText('12:05')).toBeTruthy()
+    expect(screen.getByText('AM')).toBeTruthy()
+
+    vi.setSystemTime(new Date(2026, 0, 1, 15, 5, 30))
+    rerender(<Time hour12={false} />)
+    rerender(<Time hour12 />)
+    expect(screen.getByText('3:05')).toBeTruthy()
+    expect(screen.getByText('PM')).toBeTruthy()
+  })
+
+  it('shows the date only when asked', () => {
+    const day = new Date(2026, 0, 1).toLocaleDateString(undefined, {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+    })
+    const { rerender } = render(<Time />)
+    expect(screen.queryByText(day)).toBeNull()
+
+    rerender(<Time showsDate />)
+    expect(screen.getByText(day)).toBeTruthy()
+  })
 })

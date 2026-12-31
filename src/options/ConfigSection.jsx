@@ -19,6 +19,39 @@ const Toggle = ({ label, checked, onChange }) => (
   </label>
 )
 
+const Choices = ({ label, options, value, onSelect }) => (
+  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={label}>
+    {options.map((option) => {
+      const selected = value === option.value
+      return (
+        <button
+          key={option.value}
+          role="radio"
+          aria-checked={selected}
+          onClick={() => onSelect(option.value)}
+          className={`px-4 py-2 rounded border transition-colors ${
+            selected
+              ? 'bg-blue-500 text-white border-blue-500'
+              : 'bg-white text-gray-600 border-gray-300 hover:border-blue-400'
+          }`}
+        >
+          {option.label}
+        </button>
+      )
+    })}
+  </div>
+)
+
+const CLOCK_FORMATS = [
+  { value: '24', label: '24-hour' },
+  { value: '12', label: '12-hour' },
+]
+
+const UNITS = [
+  { value: 'C', label: '°C' },
+  { value: 'F', label: '°F' },
+]
+
 const useDebouncedSetting = (config, key, onChange, delay) => {
   const value = config[key]
   const [draft, setDraft] = useState(null)
@@ -71,6 +104,25 @@ const ConfigSection = ({ config, onChange }) => {
         </div>
       </div>
 
+      {showsTime && (
+        <div className="p-4 bg-white border rounded-lg shadow-sm">
+          <h3 className="mb-3 text-sm font-semibold tracking-wide text-gray-500 uppercase">
+            Clock
+          </h3>
+          <Choices
+            label="Clock format"
+            options={CLOCK_FORMATS}
+            value={config.clockFormat ?? '24'}
+            onSelect={(value) => onChange('clockFormat', value)}
+          />
+          <Toggle
+            label="Show date"
+            checked={Boolean(config.showsDate)}
+            onChange={(checked) => onChange('showsDate', checked)}
+          />
+        </div>
+      )}
+
       {showsWallpaper && (
         <div className="p-4 bg-white border rounded-lg shadow-sm">
           <h3 className="mb-1 text-sm font-semibold tracking-wide text-gray-500 uppercase">
@@ -79,26 +131,12 @@ const ConfigSection = ({ config, onChange }) => {
           <p className="mb-3 text-sm text-gray-500">
             Show a random wallpaper from your library instead of always the applied one.
           </p>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Change wallpaper">
-            {ROTATION_OPTIONS.map(({ value, label }) => {
-              const selected = (config.rotation ?? 'off') === value
-              return (
-                <button
-                  key={value}
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => onChange('rotation', value)}
-                  className={`px-4 py-2 rounded border transition-colors ${
-                    selected
-                      ? 'bg-blue-500 text-white border-blue-500'
-                      : 'bg-white text-gray-600 border-gray-300 hover:border-blue-400'
-                  }`}
-                >
-                  {label}
-                </button>
-              )
-            })}
-          </div>
+          <Choices
+            label="Change wallpaper"
+            options={ROTATION_OPTIONS}
+            value={config.rotation ?? 'off'}
+            onSelect={(value) => onChange('rotation', value)}
+          />
         </div>
       )}
 
@@ -130,23 +168,12 @@ const ConfigSection = ({ config, onChange }) => {
             <WeatherLocation coords={config.coords} apiKey={weatherApiKey} onChange={onChange} />
             <div>
               <label className="block mb-1 text-sm text-gray-600">Temperature Unit</label>
-              <div className="flex gap-2">
-                {['C', 'F'].map((u) => (
-                  <button
-                    key={u}
-                    onClick={() => {
-                      onChange('weatherUnit', u)
-                    }}
-                    className={`px-4 py-2 rounded border transition-colors ${
-                      weatherUnit === u
-                        ? 'bg-blue-500 text-white border-blue-500'
-                        : 'bg-white text-gray-600 border-gray-300 hover:border-blue-400'
-                    }`}
-                  >
-                    °{u}
-                  </button>
-                ))}
-              </div>
+              <Choices
+                label="Temperature unit"
+                options={UNITS}
+                value={weatherUnit}
+                onSelect={(value) => onChange('weatherUnit', value)}
+              />
             </div>
           </div>
         </div>

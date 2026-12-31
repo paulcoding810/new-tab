@@ -106,7 +106,7 @@ export const NewTab = () => {
 
       {config.showsTime && (
         <div className="absolute font-bold tracking-tight bottom-8 right-8 text-7xl">
-          <Time {...card} />
+          <Time {...card} hour12={config.clockFormat === '12'} showsDate={config.showsDate} />
         </div>
       )}
     </div>
