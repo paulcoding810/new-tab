@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Input from '../components/Input'
 import { SEARCH_ENGINES } from '../newtab/search'
 import ApiKeyStatus from './ApiKeyStatus'
@@ -68,8 +68,24 @@ const ApiKeyField = ({ config, onChange }) => {
   )
 }
 
+const TOP_SITES = { permissions: ['topSites'] }
+
+// A restored backup can turn shortcuts on in a browser that never granted the permission
+const useTopSitesGranted = () => {
+  const [granted, setGranted] = useState(null)
+  useEffect(() => {
+    let cancelled = false
+    chrome.permissions.contains(TOP_SITES).then((result) => !cancelled && setGranted(result))
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  return [granted, setGranted]
+}
+
 const WidgetSettings = ({ config, onChange }) => {
   const hidden = config.hiddenShortcuts ?? []
+  const [topSitesGranted, setTopSitesGranted] = useTopSitesGranted()
 
   return (
     <>
@@ -113,11 +129,13 @@ const WidgetSettings = ({ config, onChange }) => {
       <WidgetCard
         title="Most visited sites"
         hint="Shortcuts to the sites you visit most. Asks for permission the first time."
-        checked={Boolean(config.showsShortcuts)}
+        checked={Boolean(config.showsShortcuts) && topSitesGranted !== false}
         onToggle={(checked) => {
           if (!checked) return onChange('showsShortcuts', false)
-          chrome.permissions.request({ permissions: ['topSites'] }, (granted) => {
-            if (granted) onChange('showsShortcuts', true)
+          chrome.permissions.request(TOP_SITES, (granted) => {
+            if (!granted) return
+            setTopSitesGranted(true)
+            onChange('showsShortcuts', true)
           })
         }}
       >

@@ -230,6 +230,24 @@ describe('settings', () => {
     expect(onChange).toHaveBeenCalledWith('showsShortcuts', false)
   })
 
+  it('shows shortcuts off and asks again when the permission is missing', async () => {
+    vi.spyOn(chrome.permissions, 'contains').mockResolvedValue(false)
+    const request = vi
+      .spyOn(chrome.permissions, 'request')
+      .mockImplementationOnce((_, callback) => callback(true))
+    const onChange = vi.fn()
+    render(<Settings config={{ ...config, showsShortcuts: true }} onChange={onChange} />)
+    const toggle = screen.getByLabelText('Most visited sites')
+    await act(async () => {})
+
+    expect(toggle.checked).toBe(false)
+    fireEvent.click(toggle)
+
+    expect(request).toHaveBeenCalledWith({ permissions: ['topSites'] }, expect.any(Function))
+    expect(onChange).toHaveBeenCalledWith('showsShortcuts', true)
+    expect(toggle.checked).toBe(true)
+  })
+
   it('saves how the wallpaper fits the screen', () => {
     const onChange = vi.fn()
     render(<Settings config={config} onChange={onChange} />)
