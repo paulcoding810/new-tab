@@ -32,7 +32,9 @@ const MediaCard = memo(function MediaCard({ item, isApplied, onApply, onDelete }
   return (
     <div
       className={`flex flex-col overflow-hidden border rounded-lg shadow-sm transition-all ${
-        isApplied ? 'ring-2 ring-blue-500 bg-blue-50 dark:bg-blue-950' : 'bg-white dark:bg-gray-800 hover:shadow-md'
+        isApplied
+          ? 'ring-2 ring-blue-500 bg-blue-50 dark:bg-blue-950'
+          : 'bg-white dark:bg-gray-800 hover:shadow-md'
       }`}
     >
       <div className="flex flex-1 bg-gray-100 dark:bg-gray-700 aspect-video">
@@ -398,7 +400,9 @@ const MediaSection = ({ appliedId }) => {
 
       {expanded && (
         <div className="p-4 text-sm text-gray-600 dark:text-gray-300 border dark:border-gray-700 border-blue-100 dark:border-blue-900 rounded-lg bg-blue-50 dark:bg-blue-950">
-          <h3 className="mb-2 font-semibold text-gray-800 dark:text-gray-100">More ways to add wallpapers</h3>
+          <h3 className="mb-2 font-semibold text-gray-800 dark:text-gray-100">
+            More ways to add wallpapers
+          </h3>
           <ul className="space-y-1 list-disc list-inside">
             <li>
               Right-click any image or video on a web page and choose{' '}
@@ -414,7 +418,11 @@ const MediaSection = ({ appliedId }) => {
         </div>
       )}
 
-      {error && <p className="p-3 text-sm text-red-600 dark:text-red-300 rounded-lg bg-red-50 dark:bg-red-950">{error.message}</p>}
+      {error && (
+        <p className="p-3 text-sm text-red-600 dark:text-red-300 rounded-lg bg-red-50 dark:bg-red-950">
+          {error.message}
+        </p>
+      )}
 
       <div>
         <h3 className="mb-4 text-lg font-semibold text-gray-700 dark:text-gray-200">

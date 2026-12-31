@@ -7,7 +7,9 @@ import WeatherLocation from './WeatherLocation'
 
 const Toggle = ({ label, checked, onChange }) => (
   <label className="flex items-center justify-between py-2 cursor-pointer group">
-    <span className="text-gray-700 dark:text-gray-200 group-hover:text-gray-900 dark:group-hover:text-white">{label}</span>
+    <span className="text-gray-700 dark:text-gray-200 group-hover:text-gray-900 dark:group-hover:text-white">
+      {label}
+    </span>
     <div className="relative">
       <input
         type="checkbox"
@@ -192,7 +194,9 @@ const ConfigSection = ({ config, onChange, preview }) => {
           </h3>
           <div className="space-y-4">
             <div>
-              <label className="block mb-1 text-sm text-gray-600 dark:text-gray-300">OpenWeatherMap API Key</label>
+              <label className="block mb-1 text-sm text-gray-600 dark:text-gray-300">
+                OpenWeatherMap API Key
+              </label>
               <div className="relative">
                 <Input
                   value={weatherApiKey}
@@ -212,7 +216,9 @@ const ConfigSection = ({ config, onChange, preview }) => {
             </div>
             <WeatherLocation coords={config.coords} apiKey={weatherApiKey} onChange={onChange} />
             <div>
-              <label className="block mb-1 text-sm text-gray-600 dark:text-gray-300">Temperature Unit</label>
+              <label className="block mb-1 text-sm text-gray-600 dark:text-gray-300">
+                Temperature Unit
+              </label>
               <Choices
                 label="Temperature unit"
                 options={UNITS}

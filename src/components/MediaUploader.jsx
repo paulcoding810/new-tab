@@ -76,7 +76,9 @@ export default function MediaUploader({ onFiles }) {
         onChange={handleUploadedFiles}
         className="block w-full h-10 p-2 mb-3 bg-white dark:bg-gray-800 border dark:border-gray-700 rounded"
       />
-      <p className="text-sm text-gray-500 dark:text-gray-400">or drag files here, or paste a copied image anywhere</p>
+      <p className="text-sm text-gray-500 dark:text-gray-400">
+        or drag files here, or paste a copied image anywhere
+      </p>
     </div>
   )
 }
