@@ -45,7 +45,9 @@ const WeatherLocation = ({ coords, apiKey, onChange }) => {
     <div>
       <p className="text-sm font-medium text-gray-900 dark:text-gray-100">Location</p>
       <p className="mt-0.5 mb-2 text-sm text-gray-500 dark:text-gray-400">
-        {coords ? formatLocation(coords) : 'Not set — detected automatically on the next new tab'}
+        {coords
+          ? formatLocation(coords)
+          : 'Not set. Search for a city or use your current location.'}
       </p>
       <form onSubmit={search} className="flex gap-2">
         <Input

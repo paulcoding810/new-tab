@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { settingsStorage } from '../helper'
 import Storage from '../helper/Storage'
-import { detectLocation, fetchWeather } from '../helper/weather'
+import { fetchWeather } from '../helper/weather'
 
 const CACHE_TTL = 15 * 60 * 1000
 const weatherCache = new Storage('weather')
@@ -14,28 +13,12 @@ function Weather({ apiKey, unit, coords, className = '', style }) {
   const longitude = coords?.longitude
   const hasCoords = latitude != null && longitude != null
 
-  const hasKey = Boolean(apiKey)
-
   useEffect(() => {
     const onVisibilityChange = () =>
       document.visibilityState === 'visible' && setVisits((count) => count + 1)
     document.addEventListener('visibilitychange', onVisibilityChange)
     return () => document.removeEventListener('visibilitychange', onVisibilityChange)
   }, [])
-
-  useEffect(() => {
-    if (hasCoords || !hasKey) return
-    let cancelled = false
-    detectLocation()
-      .then((detected) => settingsStorage.set('coords', detected))
-      .catch((err) => {
-        console.error(err)
-        if (!cancelled) setError("Couldn't detect your location. Set a city in settings.")
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [hasCoords, hasKey])
 
   useEffect(() => {
     if (!apiKey || !hasCoords) return
@@ -71,7 +54,11 @@ function Weather({ apiKey, unit, coords, className = '', style }) {
   }, [hasCoords, latitude, longitude, apiKey, unit, visits])
 
   const cardClass = `flex flex-col justify-center p-3 transition-all duration-500 ease-in-out transform rounded-lg ${className}`
-  const message = !apiKey ? 'Add an OpenWeatherMap API key to see the weather.' : error
+  const message = !apiKey
+    ? 'Add an OpenWeatherMap API key to see the weather.'
+    : !hasCoords
+      ? 'Set your location to see the weather.'
+      : error
 
   if (message) {
     return (

@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { settingsStorage } from '../helper'
 import Storage from '../helper/Storage'
 import Weather from './Weather'
 
@@ -143,23 +142,19 @@ describe('Weather', () => {
     expect(await weatherCache.get()).toBeUndefined()
   })
 
-  it('detects and saves the location when none is stored', async () => {
+  it('asks for a location in settings instead of prompting on the new tab', async () => {
     mockFetch(response('Hanoi'))
-    mockGeolocation((resolve) => resolve({ coords: hanoi }))
-
-    render(<Weather apiKey="key" unit="C" coords={null} />)
-
-    await waitFor(async () => expect(await settingsStorage.get('coords')).toEqual(hanoi))
-  })
-
-  it('explains a failed location lookup', async () => {
-    mockGeolocation((_, reject) => reject(new Error('User denied Geolocation')))
+    const openOptionsPage = vi.spyOn(chrome.runtime, 'openOptionsPage')
 
     render(<Weather apiKey="key" unit="C" coords={null} />)
 
     expect((await screen.findByRole('alert')).textContent).toContain(
-      "Couldn't detect your location",
+      'Set your location to see the weather.',
     )
+    expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled()
+    expect(fetch).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Open settings'))
+    expect(openOptionsPage).toHaveBeenCalled()
   })
 
   it('applies the card class and style', async () => {
