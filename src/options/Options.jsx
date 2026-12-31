@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { db } from '../helper'
 import useSettings from '../helper/useSettings'
 import '../index.css'
+import BackupSection from './BackupSection'
 import ConfigSection from './ConfigSection'
 import MediaSection from './MediaSection'
 
@@ -25,6 +26,7 @@ const useWallpaperPreview = (mediaId) => {
 export const Options = () => {
   const [config, setConfig] = useSettings()
   const preview = useWallpaperPreview(config?.mediaId)
+  const [libraryVersion, setLibraryVersion] = useState(0)
 
   if (!config) return null
 
@@ -33,7 +35,9 @@ export const Options = () => {
       <div className="max-w-4xl mx-auto w-full space-y-8">
         <ConfigSection config={config} onChange={setConfig} preview={preview} />
         <hr className="border-gray-200 dark:border-gray-700" />
-        <MediaSection appliedId={config.mediaId} />
+        <MediaSection key={libraryVersion} appliedId={config.mediaId} />
+        <hr className="border-gray-200 dark:border-gray-700" />
+        <BackupSection onRestored={() => setLibraryVersion((version) => version + 1)} />
       </div>
     </main>
   )
