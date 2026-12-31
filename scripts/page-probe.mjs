@@ -419,6 +419,7 @@ const measureNewTab = `(() => {
       settings: box(document.querySelector('[aria-label="Open settings"]')),
       weather: box(textEl('p', 'Hanoi')?.parentElement),
       clock: box(document.querySelector('h1')?.parentElement),
+      search: box(document.querySelector('form[role="search"]')),
       emptyState: contentBox(textEl('h2', 'No wallpaper selected')?.parentElement),
     },
   })
@@ -437,8 +438,8 @@ function checkNewTab(metrics) {
   const problems = []
   const { width, height } = metrics.window
   const expected = args.empty
-    ? ['settings', 'weather', 'clock', 'emptyState']
-    : ['settings', 'weather', 'clock']
+    ? ['settings', 'weather', 'clock', 'search', 'emptyState']
+    : ['settings', 'weather', 'clock', 'search']
   for (const name of expected) {
     if (!metrics.widgets[name]) problems.push(`${name} is missing`)
   }
