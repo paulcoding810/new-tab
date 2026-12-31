@@ -51,7 +51,11 @@ export function createChromeMock(initial = {}) {
       },
     },
     action: { onClicked: createEvent() },
-    contextMenus: { create: () => {}, onClicked: createEvent() },
+    contextMenus: {
+      create: () => {},
+      removeAll: (callback) => callback?.(),
+      onClicked: createEvent(),
+    },
     scripting: { executeScript: async () => [] },
     tabs: { create: async (props) => props },
     permissions: { contains: async () => true, request: (_, callback) => callback(true) },

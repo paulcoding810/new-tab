@@ -48,10 +48,13 @@ chrome.action.onClicked.addListener((tab) => {
   chrome.tabs.create({ url })
 })
 
-chrome.contextMenus.create({
-  id: 'set-background',
-  title: 'Set as NewTab background',
-  contexts: ['image', 'video'],
+// Menus outlive the background script, so clear the old one before adding it again
+chrome.contextMenus.removeAll(() => {
+  chrome.contextMenus.create({
+    id: 'set-background',
+    title: 'Set as NewTab background',
+    contexts: ['image', 'video'],
+  })
 })
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {

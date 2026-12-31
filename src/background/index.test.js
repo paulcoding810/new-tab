@@ -26,8 +26,16 @@ describe('background', () => {
   })
 
   it('registers the context menu when it loads', async () => {
+    const calls = []
+    vi.spyOn(chrome.contextMenus, 'removeAll').mockImplementation((callback) => {
+      calls.push('removeAll')
+      callback()
+    })
+    chrome.contextMenus.create.mockImplementation(() => calls.push('create'))
     await loadBackground()
 
+    // Menus outlive the background script, so a restart would otherwise create a duplicate
+    expect(calls).toEqual(['removeAll', 'create'])
     expect(chrome.contextMenus.create).toHaveBeenCalledWith({
       id: 'set-background',
       title: 'Set as NewTab background',
